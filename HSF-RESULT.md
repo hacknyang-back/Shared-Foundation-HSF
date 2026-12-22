@@ -92,9 +92,9 @@
 | | |
 |---|---|
 | 파일 | `release/hacknyang-shared-foundation-1.1.0-rc.1.tar.gz` (5.3 MB). Git 에 넣지 않으며 어디에도 올리지 않았다 |
-| 커밋 | `(다음 커밋에 적음)` |
-| SHA-256 | `(다음 커밋에 적음)` |
-| 다시 만들기 | `python3 tools/release.py --candidate <커밋>` (같은 해시가 나온다) |
+| 커밋 | `96528831c4f7d311f53cfad870c38f26b1844b43` |
+| SHA-256 | `362c732761d4d6f5fe21a19535c8ea277340c1fd6fa97ad4a513d607edcb76ec` |
+| 다시 만들기 | `python3 tools/release.py --candidate 9652883` (같은 해시가 나온다) |
 
 만드는 도구가 압축본을 풀어 생성물 일치, 정적·설치 시험, 설치와 `--check` 를 확인한 뒤에만 파일을 남긴다. 따로 빈 폴더에 풀어 설치해 보았고 잠금 파일에 위 커밋이 적힌다.
 
