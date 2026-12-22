@@ -3,7 +3,7 @@
 HackNyang 제품들이 같이 쓰는 화면 틀, 상태 표현, 성능·안정성 기준입니다. LAC v1.2.1 에서 검증된 것을 제품과 무관한 형태로 추출했습니다.
 프레임워크, 빌드 도구, 외부 네트워크가 필요 없습니다. CSS 한 개와 JS 한 개를 넣으면 됩니다. React 제품을 위한 연결 코드와 형 선언도 들어 있습니다.
 
-**정식 버전은 1.0.0, 이 브랜치는 1.1.0 릴리스 후보(`1.1.0-rc.1`)입니다.** FAC Aegis 0.4.3(공통 틀)과 DFC Loupe 0.3.1(토큰)이 1.0.0 을 쓰고 있고, 1.1.0 은 두 제품에서 드러난 문제를 고쳤습니다. 1.0.0 제품은 코드를 고치지 않고 올릴 수 있습니다([변경 이력](CHANGELOG.md), [검증 기록과 한계](docs/VERIFICATION.md)).
+**지금 버전은 1.1.0 입니다.** FAC Aegis 0.4.3(공통 틀)과 DFC Loupe 0.3.1(토큰)이 1.0.0 을 쓰고 있고, 1.1.0 은 두 제품에서 드러난 문제를 고쳤습니다. 1.0.0 제품은 코드를 고치지 않고 올릴 수 있습니다([변경 이력](CHANGELOG.md), [검증 기록과 한계](docs/VERIFICATION.md)).
 
 ## 먼저 보기
 
@@ -17,10 +17,10 @@ HackNyang 제품들이 같이 쓰는 화면 틀, 상태 표현, 성능·안정�
 ## 제품에 가져오기
 
 ```bash
-gh release download v1.0.0 -R hacknyang-back/Shared-Foundation-HSF
-sha256sum -c hacknyang-shared-foundation-1.0.0.tar.gz.sha256
-tar -xzf hacknyang-shared-foundation-1.0.0.tar.gz
-python3 hacknyang-shared-foundation-1.0.0/tools/vendor.py /제품/static/hn     # Python 3.10+
+gh release download v1.1.0 -R hacknyang-back/Shared-Foundation-HSF
+sha256sum -c hacknyang-shared-foundation-1.1.0.tar.gz.sha256
+tar -xzf hacknyang-shared-foundation-1.1.0.tar.gz
+python3 hacknyang-shared-foundation-1.1.0/tools/vendor.py /제품/static/hn     # Python 3.10+
 ```
 
 `vendor.py` 는 `dist/`, `fonts/`, 라이선스를 복사하고 버전, 원본 커밋, 해시를 `hn-foundation.lock.json` 에 적습니다. 제품의 기존 파일은 덮어쓰지 않습니다.
