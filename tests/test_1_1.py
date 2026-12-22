@@ -1,4 +1,4 @@
-"""What 1.1.0 corrected and added. Run against the files of 1.0.0, 65 of the 90 fail there; the others guard widths, languages and
+"""What 1.1.0 corrected and added. Run against the files of 1.0.0, 65 of the 92 fail there; the others guard widths, languages and
 behaviour that 1.0.0 already had right (docs/VERIFICATION.md)."""
 import pytest
 from conftest import ROOT, stored
@@ -214,6 +214,15 @@ def test_navigate_and_hash_routing_tell_a_page_once(page, url):
 def test_empty_parts_take_no_room(page, url, design):
     harness(page, url, "status: null, user: null", design=design); assert page.evaluate("['.hn-statusbar', '.hn-side-foot'].map(s => document.querySelector(s).offsetHeight)") == [0, 0]
     page.evaluate("shell.setStatus(HN.h('b', 'x')); shell.setUser({ name: 'u' })"); assert page.evaluate("['.hn-statusbar', '.hn-side-foot'].every(s => document.querySelector(s).offsetHeight > 20)")
+
+
+@pytest.mark.parametrize("design", ["ember", "classic"])
+def test_what_a_product_puts_into_an_empty_part_is_seen(page, url, design):
+    """1.0.0 marked these parts hidden and showed them all the same, so products could add to them without passing user or status
+    (except the status bar in Ember, which had no row then either)."""
+    harness(page, url, "status: null, user: null", design=design)
+    page.evaluate("['.hn-statusbar', '.hn-side-foot'].forEach(s => document.querySelector(s).append(HN.h('button.hn-btn', { type: 'button' }, 'own')))")
+    assert page.evaluate("['.hn-statusbar', '.hn-side-foot'].map(s => { const b = document.querySelector(s + ' button').getBoundingClientRect(); return b.width > 10 && b.height > 10 && b.bottom <= innerHeight + 1; })") == [design == "classic", True]
 
 
 # ───────────────────────────── the frame: menu and keys

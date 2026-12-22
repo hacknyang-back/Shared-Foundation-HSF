@@ -16,3 +16,4 @@ def test_bad_page(chromium, url):
     said = "\n".join(audit(chromium, url + "/tests/bad-page.html", "bad", ["#/a", "#/b"], seconds=2)["failed"])
     for word in ("px wide", "control without a name", "a hidden tab made", "listeners behind"):
         assert word in said, word
+    assert 'id="floating"' in said and 'type="checkbox"' in said and "aria-labelledby" not in said

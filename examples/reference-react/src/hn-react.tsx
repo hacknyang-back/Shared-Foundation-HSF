@@ -27,12 +27,14 @@ export interface HnShellProps extends Omit<HN.Adapter, 'main' | 'routing' | 'onR
 
 interface Built { shell: HN.Shell; actions: HTMLElement; status: HTMLElement; account: HTMLElement }
 
+const shown = (node: ReactNode) => node !== undefined && node !== null && typeof node !== 'boolean';
+
 /** Keep nav, brand, target and search stable (module constants or useMemo): a new object on every render is work on every render. */
 export function HnShell({ children, active, navigate, lang, badges, actions, status, account, immersive = false, brand, nav, target, search, can, storagePrefix, lookPicker }: HnShellProps) {
   const place = useRef<HTMLDivElement>(null), [built, setBuilt] = useState<Built | null>(null);
   const live = useRef({ navigate, search, target });          // the newest handlers, without building anything again
   useLayoutEffect(() => { live.current = { navigate, search, target }; });
-  const hasStatus = status !== undefined && status !== null && typeof status !== 'boolean';
+  const hasStatus = shown(status), hasAccount = shown(account);
   const picker = lookPicker !== false, system = typeof lookPicker === 'object' && !!lookPicker.system;
 
   // Layout effects: the frame is there before the first paint, and it is taken down BEFORE React removes its own elements.
@@ -40,7 +42,7 @@ export function HnShell({ children, active, navigate, lang, badges, actions, sta
     const slot = () => { const e = document.createElement('div'); e.style.display = 'contents'; return e; };          // the frame lays out what is in it
     const own = { actions: slot(), status: slot(), account: slot() };
     const shell = HN.createShell(place.current!, {
-      brand, nav, can, active, target, storagePrefix, lookPicker: picker && { system }, actions: [own.actions], user: own.account, status: hasStatus ? own.status : null,
+      brand, nav, can, active, target, storagePrefix, lookPicker: picker && { system }, actions: [own.actions], user: hasAccount ? own.account : null, status: hasStatus ? own.status : null,
       navigate: href => live.current.navigate(href), search: search && { ...search, onOpen: () => live.current.search?.onOpen() },
     });
     setBuilt({ shell, ...own });
@@ -53,6 +55,7 @@ export function HnShell({ children, active, navigate, lang, badges, actions, sta
     built?.shell.update({ brand, nav, can, target, search: search && { ...search, onOpen: () => live.current.search?.onOpen() } });
   }, [built, brand, nav, can, target, search, lang]);
   useLayoutEffect(() => { built?.shell.setStatus(hasStatus ? built.status : null); }, [built, hasStatus]);
+  useLayoutEffect(() => { built?.shell.setUser(hasAccount ? built.account : null); }, [built, hasAccount]);
   useLayoutEffect(() => { built?.shell.setActive(active); }, [built, active]);
   useLayoutEffect(() => {
     for (const [id, value] of Object.entries(badges ?? {})) built?.shell.setBadge(id, value);

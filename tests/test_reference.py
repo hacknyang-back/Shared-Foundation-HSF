@@ -135,8 +135,8 @@ def test_react_frame_follows_its_props(page, url):
     """Everything given anew on every render, as people write it: nothing is built again, nothing is lost, nothing old stays."""
     react(page, url, """import { StrictMode, useEffect, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { HnShell } from './hn-react';
       function Page({ up }) { useEffect(() => { window.mounts = (window.mounts || 0) + 1; up(n => n + 1); }, []); return <input id="typed" />; }
-      function App() { const [, up] = useState(0), [p, set] = useState({ badges: { a: 3, b: 1 }, status: <button id="st">s</button>, target: 'n1', name: 'x' }); window.set = c => set(o => ({ ...o, ...c }));
-        return <HnShell brand={{ name: p.name }} nav={[{ id: 's', label: 's', icon: 'home', items: [{ id: 'a', label: 'a', href: '?a' }, { id: 'b', label: 'b', href: '?b' }] }]} active="a" navigate={() => {}} lang="ko" lookPicker={{ system: true }} badges={p.badges} status={p.status} target={{ name: p.target }}><Page up={up} /></HnShell>; }
+      function App() { const [, up] = useState(0), [p, set] = useState({ badges: { a: 3, b: 1 }, status: <button id="st">s</button>, target: 'n1', name: 'x', account: null }); window.set = c => set(o => ({ ...o, ...c }));
+        return <HnShell brand={{ name: p.name }} nav={[{ id: 's', label: 's', icon: 'home', items: [{ id: 'a', label: 'a', href: '?a' }, { id: 'b', label: 'b', href: '?b' }] }]} active="a" navigate={() => {}} lang="ko" lookPicker={{ system: true }} badges={p.badges} status={p.status} account={p.account} target={{ name: p.target }}><Page up={up} /></HnShell>; }
       createRoot(document.getElementById('app')).render(<StrictMode><App /></StrictMode>);""")
     page.wait_for_selector("#typed"); page.fill("#typed", "typed"); mounts = page.evaluate("mounts"); assert mounts <= 4
     page.evaluate("() => { window.frame = document.querySelector('.hn-shell'); set({ target: 'n2', name: 'y' }); }"); page.wait_for_function("() => document.querySelector('.hn-target b').textContent === 'n2'")
@@ -144,8 +144,20 @@ def test_react_frame_follows_its_props(page, url):
     count = "[...document.querySelectorAll('.hn-nsec-l [data-count]')].map(e => e.textContent)"; assert page.evaluate(count) == ["3", "1"]
     page.evaluate("set({ badges: { b: 2 } })"); page.wait_for_timeout(50); assert page.evaluate(count) == ["", "2"]
     page.focus("#st"); page.evaluate("set({ target: 'n3' })"); page.wait_for_timeout(50); assert page.evaluate("document.activeElement.id") == "st"
+    foot = "document.querySelector('.hn-side-foot').offsetHeight"; assert page.evaluate(foot) == 0
+    page.evaluate("set({ account: 'admin' })"); page.wait_for_timeout(50); assert page.evaluate(foot) > 10 and page.locator(".hn-side-foot").text_content() == "admin"
     page.evaluate("set({ status: false })"); page.wait_for_timeout(50); assert not page.locator(".hn-statusbar").is_visible()
     page.evaluate("set({ status: 'back' })"); page.wait_for_timeout(50); assert page.locator(".hn-statusbar").inner_text() == "back"
+
+
+def test_react_frame_follows_the_language_alone(page, url):
+    """A product whose menu does not depend on the language: the words of the frame itself still have to change."""
+    react(page, url, """import { useState } from 'react'; import { createRoot } from 'react-dom/client'; import { HnShell } from './hn-react';
+      const brand = { name: 'x' }, nav = [{ id: 'a', label: 'a', icon: 'home', href: '?a' }], target = { name: 'n' }, go = () => {};
+      function App() { const [lang, set] = useState('ko'); window.set = l => { document.documentElement.lang = l; set(l); }; return <HnShell brand={brand} nav={nav} target={target} active="a" navigate={go} lang={lang}>page</HnShell>; }
+      createRoot(document.getElementById('app')).render(<App />);""")
+    words = "[document.querySelector('.hn-skip').textContent, document.querySelector('button[aria-haspopup=dialog]').title]"; before = page.evaluate(words)
+    page.evaluate("set('en')"); page.wait_for_timeout(50); after = page.evaluate(words); assert after == ["Skip to content", "Appearance"] and before != after
 
 
 def test_what_goes_wrong_when_react_gives_its_own_main_away(page, url):
