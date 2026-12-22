@@ -1,44 +1,51 @@
 // Honest state on screen: how fresh a value is, why something is missing, what a change really did. Rules: docs/STABILITY.md.
 import { usageState, THRESHOLDS, gauge } from './hn-gauge.js';
 import { scope } from './hn-runtime.js';
-import { L } from './hn-labels.js';
-import { h, icon } from './hn-dom.js';
+import { L, locale } from './hn-labels.js';
+import { h, icon, unsafe } from './hn-dom.js';
 
 const DOT = { ok: 'ok', warn: 'warn', crit: 'err' };
-export const stateWord = s => L(['ok', 'warn', 'crit'].includes(s) ? s : 'unknown');
-const clockText = ms => new Date(ms).toLocaleTimeString();
+export const stateWord = s => L(['ok', 'warn', 'crit', 'perm'].includes(s) ? s : 'unknown');
+/** The time of a value; with the date when it is not from today: "00:53" alone would hide that it is three days old. */
+const clockText = ms => { const d = new Date(ms), today = d.toDateString() === new Date().toDateString(); return today ? d.toLocaleTimeString(locale()) : d.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'medium' }); };
+const millis = t => (t === null ? NaN : typeof t === 'number' || /^\d{10,}$/.test(t) ? Number(t) : new Date(t).getTime());          // a server often sends ISO text
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
 /** Freshness label. It turns stale BY ITSELF when no new sample arrives; an old value is never shown as the current one.
  *    f.ok({ at, now, source })   at: when the value was measured, now: the same clock's present time (give both when they come from
- *                                a server, so a wrong clock on this computer does not matter). source 'cached' = remembered, says so.
+ *                                a server, so a wrong clock on this computer does not matter). Milliseconds, ISO text or a Date.
+ *                                source 'cached' = remembered, says so. A time that cannot be read is never shown as live.
  *    f.fail(reason)              the last good time stays visible, the reason goes to the tooltip and f.reason
  *  watch: an element that gets data-hn-stale="true" while its values are not current. */
 export function freshness({ staleAfter = 10000, watch = null, onChange = null } = {}) {
   const word = h('span'), el = h('span.hn-fresh', { role: 'status' }, h('span.hn-dot'), word), s = scope();
-  let state = 'loading', at = null, due = 0, timer = 0, source = 'live';
-  const f = { el, reason: '', get state() { return state; }, get at() { return at; } };
+  let state = 'loading', at = null, due = 0, timer = 0, day = 0, source = 'live';
+  const f = { el, reason: '', get state() { return state; }, get at() { return at; } }, later = (fn, ms) => (s.destroyed ? 0 : setTimeout(fn, ms));          // an answer may come after destroy()
   function paint(next) {
     const changed = next !== state; state = next;
     const text = next === 'loading' ? L('loading') : next === 'live' ? L('live') : next === 'cached' ? L('cached', { t: clockText(at) }) : at === null ? L('failed') : L('stale', { t: clockText(at) });
-    if (word.textContent !== text) word.textContent = text;         // a live region must not repeat itself every 2 s
+    put(word, text);         // a live region must not repeat itself every 2 s
     el.dataset.state = next; el.title = f.reason;
     if (watch) watch.dataset.hnStale = String(next === 'stale' || next === 'error');
+    clearTimeout(day); if (at !== null && next !== 'live') day = later(() => paint(state), new Date().setHours(24, 0, 1, 0) - Date.now());          // from midnight on the time needs its date
     if (changed) onChange?.(next);
   }
-  const check = () => { if ((state === 'live' || state === 'cached') && Date.now() >= due) paint('stale'); };
-  f.ok = ({ at: t = Date.now(), now = Date.now(), source: src = 'live' } = {}) => {
+  const check = () => paint((state === 'live' || state === 'cached') && Date.now() >= due ? 'stale' : state);
+  f.ok = ({ at: measured = Date.now(), now: present = Date.now(), source: src = 'live' } = {}) => {
+    const t = millis(measured), now = millis(present);
+    if (!Number.isFinite(t) || !Number.isFinite(now)) return f.fail(L('badTime'));
     at = t; source = src; f.reason = '';
-    const left = staleAfter - (now - t);
+    const left = Math.min(staleAfter, staleAfter - (now - t));          // a time in the future (two clocks) does not make a value live longer
     due = Date.now() + left; clearTimeout(timer);
     if (left <= 0) return paint('stale');
-    timer = setTimeout(check, left + 5);
+    timer = later(check, left + 5);
     paint(source === 'cached' ? 'cached' : 'live');
   };
   f.fail = (reason = '') => { clearTimeout(timer); f.reason = String(reason?.message || reason); paint(at === null ? 'error' : 'stale'); };
   f.loading = () => { if (at === null) paint('loading'); };
   f.destroy = () => s.destroy();
   s.on(document, 'visibilitychange', check);                        // timers of a hidden tab may be late
-  s.add(() => clearTimeout(timer));
+  s.add(() => { clearTimeout(timer); clearTimeout(day); });
   paint('loading');
   return f;
 }
@@ -70,13 +77,13 @@ export function result({ status, title, reason, observed, undo }) {
  *    value = a count or rate; no percentage is invented, the product passes the state (or none)
  *  set(id, { value, judge, state, note, foot })   judge: the value to judge by, e.g. the 30 s average, while `value` is shown */
 export function metrics(defs) {
-  const parts = new Map();
+  const parts = new Map(), link = d => (unsafe(d.href) ? null : d.href);
   const el = h('div.hn-metrics', defs.map(d => {
     const usage = d.kind === 'usage', th = d.thresholds || THRESHOLDS;
     const state = h('div.state'), num = h('b.hn-m-num'), foot = h('div.foot'), ring = usage ? gauge({ label: d.label }) : null, bar = usage ? h('i') : null;
     const track = usage ? h('div.hn-track', { role: 'meter', 'aria-label': d.label, 'aria-valuemin': 0, 'aria-valuemax': 100 }, bar, h('u'), h('u')) : null;
     if (usage) [th.warn, th.crit].forEach((v, k) => { track.children[k + 1].style.left = `${v}%`; });
-    const card = h(d.href ? 'a.hn-panel.hn-metric.hn-m' : 'div.hn-panel.hn-metric.hn-m', { href: d.href, 'data-kind': usage ? 'usage' : 'value', title: usage ? `${L('warn')} ≥ ${th.warn}% · ${L('crit')} ≥ ${th.crit}%` : null },
+    const card = h(link(d) ? 'a.hn-panel.hn-metric.hn-m' : 'div.hn-panel.hn-metric.hn-m', { href: link(d), 'data-kind': usage ? 'usage' : 'value', title: usage ? `${L('warn')} ≥ ${th.warn}% · ${L('crit')} ≥ ${th.crit}%` : null },
       h('div.main', h('div.label', d.label), state), ring, num, track, foot);
     parts.set(d.id, { d, th, usage, state, num, foot, ring, bar, track, card });
     return card;
@@ -85,17 +92,22 @@ export function metrics(defs) {
     const p = parts.get(id); if (!p) return;
     const has = p.usage ? Number.isFinite(value) : value !== undefined && value !== null && value !== '';
     const st = !has ? 'unknown' : state || (p.usage ? usageState(judge, p.th) : null);
-    const text = !has ? '—' : typeof value === 'number' ? (p.usage ? String(Math.round(value)) : value.toLocaleString()) : String(value);
+    // 74.9 is not written as 75 while it is judged to be below 75
+    const whole = v => (usageState(Math.round(v), p.th) === usageState(v, p.th) ? Math.round(v) : Math.floor(v));
+    const text = !has ? '—' : typeof value === 'number' ? (p.usage ? String(whole(value)) : value.toLocaleString(locale())) : String(value);
+    const said = st && (has && st === 'unknown' ? L('pending') : stateWord(st)), sig = [text, value, st, said, note, foot].join('\n');
+    if (p.sig === sig && typeof note !== 'object') return; p.sig = sig;
+    p.num.classList.toggle('long', text.length > 5);
     if (st) p.card.dataset.state = st; else delete p.card.dataset.state;
     p.num.replaceChildren(text, ...(has && (p.usage || p.d.unit) ? [h('small', p.usage ? '%' : p.d.unit)] : []));
-    p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', stateWord(st))] : []), ...(note ? [h('small', note)] : []));
+    p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', said)] : []), ...(note ? [h('small', note)] : []));
     p.foot.textContent = foot;
     if (p.usage) {
-      const words = has ? `${text}% — ${stateWord(st)}` : stateWord(st);
+      const words = has ? `${text}% — ${said}` : said;
       p.ring.set(has ? value : NaN, st, { text: has ? text : '—', valuetext: words });
       p.bar.style.width = `${has ? Math.min(100, Math.max(0, value)) : 0}%`;
       p.track.dataset.state = st; p.track.setAttribute('aria-valuetext', words);
-      if (has) p.track.setAttribute('aria-valuenow', Math.round(value)); else p.track.removeAttribute('aria-valuenow');
+      if (has) p.track.setAttribute('aria-valuenow', Math.min(100, Math.max(0, whole(value)))); else p.track.removeAttribute('aria-valuenow');
     }
   } };
   defs.forEach(d => api.set(d.id));
@@ -103,15 +115,32 @@ export function metrics(defs) {
 }
 
 /** One sentence for the whole screen, from the checks behind it: [{ label, state: ok|warn|crit|unknown|perm, value, href }]
- *  A check that could not be read is not "normal". 'perm' (the product may not do something) is listed but is not a fault of the system. */
+ *  A check that could not be read is not "normal", and stays in the sentence next to a caution or a critical item.
+ *  'perm' (the product may not do something) is listed but is not a fault of the system; with nothing else checked, nothing is known.
+ *  set() changes only the rows that differ, so a refresh takes neither the keyboard focus nor a click away. */
 export function verdict() {
-  const say = h('h2'), list = h('ul.hn-checks'), el = h('section.hn-panel.hn-verdict', say, list);
+  const say = h('h2'), list = h('ul.hn-checks'), el = h('section.hn-panel.hn-verdict', say, list); let rows = [];
+  function row(href) {
+    const r = { href, label: h('span'), value: h('b'), state: null };
+    r.box = h(href ? 'a.hn-check' : 'div.hn-check', { href }, icon('info', 'sm'), r.label, r.value); r.li = h('li', r.box);
+    return r;
+  }
   return { el, set(checks) {
-    const n = s => checks.filter(c => c.state === s).length, crit = n('crit'), warn = n('warn'), unknown = checks.filter(c => !['ok', 'warn', 'crit', 'perm'].includes(c.state)).length;
-    el.dataset.state = crit ? 'crit' : warn ? 'warn' : unknown || !checks.length ? 'unknown' : 'ok';
-    say.textContent = crit ? L('critical', { n: crit }) : warn ? L('need', { n: warn }) : unknown ? L('unread', { n: unknown }) : checks.length ? L('allOk') : L('noChecks');
-    list.replaceChildren(...checks.map(c => h('li', h(c.href ? 'a.hn-check' : 'div.hn-check', { href: c.href, 'data-state': c.state }, icon(c.state === 'ok' ? 'check' : c.state === 'perm' ? 'lock' : c.state === 'warn' || c.state === 'crit' ? 'alert' : 'info', 'sm'),
-      h('span', c.label), h('b', [c.value, c.state === 'ok' || c.state === 'perm' ? null : stateWord(c.state)].filter(v => v !== undefined && v !== null && v !== '').join(' · '))))));
+    const n = s => checks.filter(c => c.state === s).length, crit = n('crit'), warn = n('warn'), ok = n('ok'), perm = n('perm'), unknown = checks.length - crit - warn - ok - perm;
+    const unread = unknown || (ok || crit || warn ? 0 : perm), also = unread ? ` · ${L('unread', { n: unread })}` : '';
+    const all = crit ? 'crit' : warn ? 'warn' : unread || !checks.length ? 'unknown' : 'ok';
+    if (el.dataset.state !== all) el.dataset.state = all;
+    put(say, crit ? L('critical', { n: crit }) + also : warn ? L('need', { n: warn }) + also : unread ? L('unread', { n: unread }) : checks.length ? L('allOk') : L('noChecks'));
+    // the row of the same check, else one with the same address, else a new one; rows that stay are not moved
+    const old = rows, hrefs = checks.map(c => (c.href && !unsafe(c.href) ? c.href : null)), take = f => { const k = old.findIndex(f); return k < 0 ? null : old.splice(k, 1)[0]; };
+    rows = checks.map((c, i) => take(r => r.href === hrefs[i] && r.label.textContent === String(c.label))).map((r, i) => r || take(x => x.href === hrefs[i]) || row(hrefs[i]));
+    old.forEach(r => r.li.remove());
+    checks.forEach((c, i) => {
+      const r = rows[i], state = c.state ?? '';
+      if (list.children[i] !== r.li) list.insertBefore(r.li, list.children[i] || null);
+      if (r.state !== state) { r.state = state; if (state) r.box.dataset.state = state; else delete r.box.dataset.state; r.box.firstChild.replaceWith(icon(state === 'ok' ? 'check' : state === 'perm' ? 'lock' : state === 'warn' || state === 'crit' ? 'alert' : 'info', 'sm')); }
+      put(r.label, String(c.label)); put(r.value, [c.value, state === 'ok' || state === 'perm' ? null : stateWord(state)].filter(v => v !== undefined && v !== null && v !== '').join(' · '));
+    });
   } };
 }
 

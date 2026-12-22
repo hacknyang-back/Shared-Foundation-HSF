@@ -14,6 +14,9 @@ export function h(tag, props, ...children) {
   return el;
 }
 
+/** An address that runs code instead of opening a page. A browser drops control characters before it reads the scheme, so they are dropped here too. */
+export const unsafe = href => /^(javascript|data|vbscript):/i.test(String(href ?? '').replace(/[\0-\x20\s]/g, ''));
+
 // Drawn for this package on a 24 grid: path data only. Products add their own with registerIcons().
 const ICONS = {
   menu: ['M4 7h16M4 12h16M4 17h16'], search: ['M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0', 'M15.5 15.5 20 20'], close: ['M6 6l12 12M18 6 6 18'],

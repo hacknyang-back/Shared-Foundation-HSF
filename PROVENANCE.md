@@ -14,9 +14,11 @@
 | `src/js/hn-runtime.js` | `js/visible.js` 의 `every()` | 겹친 요청 건너뛰기를 더함. `createShare` `latest` `scope` 는 LAC 의 해당 동작(순번 검사, `destroy()`)을 일반화한 새 코드 |
 | `src/js/hn-status.js` | `pages/dashboard.js`, `dashboard-views.js`, `app.js` 의 `route()` | 판정·최신성·페이지 교체 규칙을 일반화한 새 코드 |
 | `tools/check_contrast.py` | `scripts/check_designs.py` | 4모드와 제품 브랜드 파일용으로 바꿈 |
+| `src/js/hn-boot.js`, `src/css/hn-additions.css`, `src/js/hn-foundation.esm.d.ts`, `examples/reference-*`, `tools/measure.py` | 없음 | 1.1.0 에서 새로 씀 |
 | `tools/build.py` | `scripts/build_design_package.py` 의 생성·`--check` 방식 | 새로 씀 |
 | `tests/fixtures/hads-1.0.0/` | HADS 1.0.0 | 호환 시험용 원본. 저장소와 릴리스 압축 파일에는 들어 있고, `dist/` 와 `vendor.py` 가 제품에 복사하는 파일에는 없음 |
-| `fonts/` | `lac/static/vendor/fonts/` | 동일 (SIL OFL 1.1) |
+| `fonts/PretendardVariable.woff2`, `fonts/LICENSE*` | `lac/static/vendor/fonts/` | 동일 (SIL OFL 1.1) |
+| `fonts/pretendard-subset/` | npm `pretendard` 1.3.9 의 `dist/web/variable/` 분할본 92개 | 글꼴 파일은 받은 그대로(`fonts/SHA256SUMS`). CSS 는 경로와 글꼴 이름만 이 패키지에 맞춤 (SIL OFL 1.1) |
 
 ## 가져오지 않은 것
 

@@ -1,0 +1,6 @@
+/* Fictional sample brand for the reference products. NOT a HackNyang product colour. It also fills the three OPTIONAL slots of the main
+   button (docs/BRAND.md): only a product whose owner decided that its main button is not ink does this, and all three together. */
+:root, [data-theme="light"] { --hn-brand: #2f6f73; --hn-brand-strong: #25595c; --hn-brand-soft: #e6f2f2; --hn-brand-text: #25595c; --hn-brand-ring: rgba(47, 111, 115, .32);
+  --hn-primary: #2f6f73; --hn-primary-hover: #25595c; --hn-on-primary: #ffffff; }
+[data-theme="dark"] { --hn-brand: #7fd0d4; --hn-brand-strong: #9adde0; --hn-brand-soft: #14302f; --hn-brand-text: #9adde0; --hn-brand-ring: rgba(127, 208, 212, .38);
+  --hn-primary: #7fd0d4; --hn-primary-hover: #9adde0; --hn-on-primary: #0d1f20; }

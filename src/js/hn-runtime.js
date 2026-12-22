@@ -1,20 +1,39 @@
 // Doing less: timers that stop with the tab, requests that are made once, pages that leave nothing behind, start-up marks.
 // No product code, no URLs, no caching: what may be remembered, and for how long, is a decision of each product (docs/PERFORMANCE.md).
 
+// Timers that are all due when the tab comes back start one after another, not in the same moment.
+const GAP = 100;
+let nextTurn = 0;
+const turn = () => { const now = performance.now(), at = Math.max(now, nextTurn); nextTurn = at + GAP; return at - now; };
+
 /** A timer that runs only while the tab is shown. → stop()
- *  A hidden tab asks nothing; when it is shown again fn runs at once, so the screen is current before the next tick.
- *  If fn returns a promise, ticks are skipped until it settles (a slow server is never asked twice at the same time), but not longer
- *  than stuckAfter. onShow: what to run on return (default fn, false = nothing). Origin: LAC v1.2.1 js/visible.js. */
+ *  A hidden tab asks nothing. Shown again, fn runs at once when its value is older than ms; a younger value is kept and read again when it
+ *  is due, so a glance at another tab costs nothing. Several due timers start 100 ms apart.
+ *  If fn returns a promise, ticks (and the return to the tab) are skipped until it settles: a slow server is never asked twice at the same
+ *  time, but not longer than stuckAfter. An error of fn never ends the timer; a rejected promise is reported with console.warn.
+ *  onShow: something else to run on every return (default fn, false = nothing). Origin: LAC v1.2.1 js/visible.js.
+ *  A clock on the screen needs its own every(): it must not wait for a request. */
 export function every(ms, fn, { onShow = fn, stuckAfter = Math.max(30000, ms * 5) } = {}) {
-  let id = null, run = 0, busySince = 0, stopped = false;
+  let id = null, wake = 0, run = 0, busySince = 0, stopped = false, last = document.hidden ? 0 : Date.now();
+  const idle = () => !busySince || Date.now() - busySince > stuckAfter;
   const call = f => {
-    const my = ++run, r = f();
-    if (r && typeof r.then === 'function') { busySince = Date.now(); const free = () => { if (my === run) busySince = 0; }; r.then(free, free); } else busySince = 0;
+    const my = ++run, done = () => { if (my === run) busySince = 0; };
+    last = Date.now(); busySince = 0;
+    const r = f();
+    if (r && typeof r.then === 'function') { busySince = Date.now(); r.then(done, e => { done(); if (!stopped && e?.name !== 'AbortError') console.warn('[hn] every():', e); }); }
   };
-  const tick = () => { if (!busySince || Date.now() - busySince > stuckAfter) call(fn); };
+  const tick = () => { if (idle()) call(fn); };
   const start = () => { if (id === null && !stopped) id = setInterval(tick, ms); };
-  const halt = () => { if (id !== null) { clearInterval(id); id = null; } };
-  const changed = () => { if (document.hidden) halt(); else { if (onShow) call(onShow); start(); } };
+  const halt = () => { clearTimeout(wake); clearInterval(id); id = null; };
+  const changed = () => {
+    halt();
+    if (document.hidden) { nextTurn = 0; return; }
+    if (!onShow) return start();
+    const age = Date.now() - last, other = onShow !== fn;
+    if (!other && age >= 0 && age < ms) { wake = setTimeout(() => { start(); tick(); }, ms - age); return; }
+    const go = () => { start(); if (other || idle()) call(onShow); }, wait = turn();
+    if (wait) wake = setTimeout(go, wait); else go();
+  };
   document.addEventListener('visibilitychange', changed);
   if (!document.hidden) start();
   return () => { stopped = true; halt(); document.removeEventListener('visibilitychange', changed); };

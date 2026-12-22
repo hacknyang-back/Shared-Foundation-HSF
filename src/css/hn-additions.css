@@ -1,0 +1,10 @@
+/* HackNyang Shared Foundation — what HADS 1.0.0 leaves open. Its own files stay byte for byte as they are (tests/test_static.py), so
+   corrections to its components are here, with the same weight and loaded after them. Only --hn-* tokens. */
+/* the main button: ink, or the colours a product was given for it (docs/BRAND.md) */
+.hn-btn.primary { background: var(--hn-primary); border-color: var(--hn-primary); color: var(--hn-on-primary); } .hn-btn.primary:hover { background: var(--hn-primary-hover); }
+.hn-input:where(textarea, select[multiple]) { height: auto; padding-block: 7px; line-height: var(--hn-lh); }
+.hn-seg button { white-space: nowrap; }
+/* a panel title may be an h2, so that a page need not skip from h1 to h3 */
+.hn-panel-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--hn-fs-lg); font-weight: 650; letter-spacing: -.01em; } .hn-panel-head h2 .hn-i { color: var(--hn-text-3); }
+/* Korean breaks between words, not inside them; a word longer than the line still breaks. Not for tables: their columns would grow. */
+:where(.hn-block, .hn-result, .hn-verdict, .hn-pop, .hn-m .label, [data-hn-shell] :is(.hn-page-head, .hn-panel-head, .hn-hero, .hn-lead)) { word-break: keep-all; overflow-wrap: break-word; }

@@ -1,0 +1,4 @@
+/* What the two reference products add themselves. */
+.hn-page > .hn-block, .hn-page > .hn-result, .hn-page > div > :is(.hn-block, .hn-result) { margin-bottom: 12px; }
+#clock { font-variant-numeric: tabular-nums; color: var(--hn-text-2); }
+.ref-icon { display: contents; }

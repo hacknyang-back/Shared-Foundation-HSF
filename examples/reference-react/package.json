@@ -1,0 +1,13 @@
+{
+  "name": "hsf-reference-react",
+  "private": true,
+  "description": "Reference: HackNyang Shared Foundation in a React product. Only this example needs Node; the foundation does not.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p .",
+    "build": "esbuild src/main.tsx --bundle --splitting --format=esm --outdir=build --minify --sourcemap=linked --jsx=automatic --target=es2022 --define:process.env.NODE_ENV='\"production\"'",
+    "build:dev": "esbuild src/main.tsx --bundle --splitting --format=esm --outdir=build-dev --jsx=automatic --target=es2022 --define:process.env.NODE_ENV='\"development\"'"
+  },
+  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "devDependencies": { "@types/react": "19.3.4", "@types/react-dom": "19.3.0", "esbuild": "0.28.2", "typescript": "7.1.2" }
+}

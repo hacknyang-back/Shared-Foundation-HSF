@@ -3,7 +3,8 @@
 
   python3 tools/check_contrast.py [brands/product.css] [--table]      exit 1 on any failure
 
-Text 4.5:1 (WCAG AA) on every ground it is used on, marks and chart lines 3:1, and a brand file may only set the five --hn-brand* slots.
+Text 4.5:1 (WCAG AA) on every ground it is used on, marks and chart lines 3:1. A brand file may only set the five --hn-brand* slots and, when
+the owner of the product decided so, the three slots of the main button: all of them, in light and in dark (docs/BRAND.md).
 Origin: LAC v1.2.1 scripts/check_designs.py. Stdlib only."""
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ GROUNDS = ["page", "panel", "head", "surface", "hover", "muted", "active", "sele
 TEXT = ["text", "text-2", "text-3", "brand-text", "ok", "warn", "err", "info", "perm"]
 CARDS = ["panel", "head", "surface"]         # state words and brand text are written on cards only
 SLOTS = {"brand", "brand-strong", "brand-soft", "brand-text", "brand-ring"}
+PRIMARY = {"primary", "primary-hover", "on-primary"}
 
 
 def lum(c: str) -> float:
@@ -33,13 +35,20 @@ def contrast(a: str, b: str) -> float:
 
 
 def brand_tokens(path: Path, theme: str) -> tuple[dict[str, str], list[str]]:
-    css, vals, bad = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S), {}, []
+    css, vals, bad, given = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S), {}, [], (set(), set())
     for sel, block in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
-        for k, v in re.findall(r"--([\w-]+)\s*:\s*([^;]+);", block):
-            if not k.startswith("hn-") or k[3:] not in SLOTS:
-                bad.append(f"{path.name}: --{k} does not belong in a brand file (only the five --hn-brand* slots)")
+        for k, v in re.findall(r"--([\w-]+)\s*:\s*([^;]+)", block):
+            if not k.startswith("hn-") or k[3:] not in SLOTS | PRIMARY:
+                bad.append(f"{path.name}: --{k} does not belong in a brand file (only the five --hn-brand* slots and the three of the main button)")
+            elif k != "hn-brand-ring" and not re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", v.strip()):
+                bad.append(f"{path.name}: --{k}: {v.strip()} cannot be checked, write it as #rrggbb")
             elif theme == "dark" or "dark" not in sel:
                 vals[k[3:]] = v.strip()
+            if k[3:] in PRIMARY:
+                given["dark" in sel].add(k[3:])
+    for dark, names in enumerate(given):
+        if any(given) and names != PRIMARY:
+            bad.append(f"{path.name}: the main button needs all three slots in both themes, missing in {('light', 'dark')[dark]}: " + ", ".join(f"--hn-{k}" for k in sorted(PRIMARY - names)))
     return vals, bad
 
 
@@ -55,15 +64,11 @@ def check(brand: Path | None = None) -> tuple[list[str], list[str]]:
         out += [f"\n### {who}\n", "| 바탕 | " + " | ".join(TEXT) + " |", "|---" * (len(TEXT) + 1) + "|"]
         for g in GROUNDS:
             row = [contrast(t[k], t["bg-" + g]) for k in TEXT]
-            # the HADS 1.0.0 Classic values are kept as they are: secondary text on every ground and state words on bg-head have a floor of 4.35 there
             need = {k: 4.5 for k in TEXT} if g in CARDS else {"text": 4.5, "text-2": 4.5} if g in ("active", "muted") else {"text": 4.5, "text-2": 4.5, "text-3": 4.5}
-            floor = {k: 4.35 if design == "classic" and (k in ("text-2", "text-3") or (g == "head" and k != "text" and k != "brand-text")) else v for k, v in need.items()}
-            bad += [f"{who}: {k} on bg-{g} is {v:.2f}:1 (< {floor[k]})" for k, v in zip(TEXT, row) if k in floor and round(v, 2) < floor[k]]
+            bad += [f"{who}: {k} on bg-{g} is {v:.2f}:1 (< {need[k]})" for k, v in zip(TEXT, row) if k in need and round(v, 2) < need[k]]
             out.append(f"| {g} | " + " | ".join(f"{v:.2f}" for v in row) + " |")
-        pairs = [("on-ink", "ink", 4.5), ("on-ink", "ink-hover", 4.5), ("brand", "bg-panel", 3), ("ink", "bg-panel", 3), ("text-nav", "bg-side", 4.5), ("slab-text", "slab", 4.5), ("slab-text-2", "slab", 4.5), ("slab-chart-1", "slab", 3), ("slab-chart-2", "slab", 3),
-                 ("rail-text", "rail", 4.5), ("rail-strong", "rail-2", 4.5), ("rail-on-text", "rail-on", 4.5), ("text-inv", "err", 4.5), ("ok", "ok-soft", 4.5), ("warn", "warn-soft", 4.5), ("err", "err-soft", 4.5), ("perm", "perm-soft", 4.5)]
-        if design == "ember":
-            pairs += [("chart-1", "bg-panel", 3), ("chart-2", "bg-panel", 3)]
+        pairs = [("on-ink", "ink", 4.5), ("on-ink", "ink-hover", 4.5), ("on-primary", "primary", 4.5), ("on-primary", "primary-hover", 4.5), ("brand", "bg-panel", 3), ("ink", "bg-panel", 3), ("text-nav", "bg-side", 4.5), ("slab-text", "slab", 4.5), ("slab-text-2", "slab", 4.5), ("slab-chart-1", "slab", 3), ("slab-chart-2", "slab", 3),
+                 ("rail-text", "rail", 4.5), ("rail-strong", "rail-2", 4.5), ("rail-on-text", "rail-on", 4.5), ("text-inv", "err", 4.5), ("chart-1", "bg-panel", 3), ("chart-2", "bg-panel", 3), ("chart-3", "bg-panel", 3), ("chart-4", "bg-panel", 3), ("ok", "ok-soft", 4.5), ("warn", "warn-soft", 4.5), ("err", "err-soft", 4.5), ("perm", "perm-soft", 4.5)]
         for s in ("ok", "warn", "crit"):
             pairs += [("text", f"verdict-{s}", 4.5), ("text", f"chip-{s}", 4.5), ({"crit": "err"}.get(s, s), f"chip-{s}", 4.5)]
         for a, b, need in pairs:

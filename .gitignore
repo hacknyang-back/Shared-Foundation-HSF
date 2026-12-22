@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 release/
 *.state.json
+node_modules/
+examples/reference-react/build/
+examples/reference-react/build-dev/

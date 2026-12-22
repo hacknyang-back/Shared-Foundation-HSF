@@ -2,6 +2,7 @@
 import gzip
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,7 +16,7 @@ import check_contrast  # noqa: E402
 
 HADS = ROOT / "tests/fixtures/hads-1.0.0"
 SHIPPED = [p for d in ("src", "dist") for p in (ROOT / d).rglob("*") if p.is_file()]
-BUDGET = {"hn-foundation.css": (60_000, 11_500), "hn-foundation.js": (44_000, 15_500), "hn-tokens.css": (8_500, 2_700)}      # raw, gzip -9
+BUDGET = {"hn-foundation.css": (61_000, 11_500), "hn-foundation.js": (49_500, 17_000), "hn-tokens.css": (8_500, 2_700), "hn-boot.js": (1_000, 600)}      # raw, gzip -9
 
 
 def nocomment(s: str) -> str:
@@ -36,6 +37,20 @@ class Build(unittest.TestCase):
             b = (ROOT / "dist" / f).read_bytes()
             self.assertLessEqual(len(b), raw, f)
             self.assertLessEqual(len(gzip.compress(b, 9)), gz, f + " gzip")
+
+    def test_types_name_exactly_what_there_is(self):
+        index, types = (ROOT / "src/js/index.js").read_text(), (ROOT / "src/js/hn-foundation.esm.d.ts").read_text()
+        names = {n.strip() for group in re.findall(r"export \{([^}]*)\}", index) for n in group.split(",") if n.strip()} | set(re.findall(r"export (?:const|function) (\w+)", index))
+        self.assertEqual(names | {"version"}, set(re.findall(r"^export (?:const|function) (\w+)", types, re.M)))
+        self.assertGreaterEqual(len(names), 40)
+
+    def test_the_esm_file_loads_without_a_browser(self):
+        """A server that renders React imports it too: importing must not touch window or document."""
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("no node")
+        r = subprocess.run([node, "--input-type=module", "-e", f"const m = await import({json.dumps((ROOT / 'dist/hn-foundation.esm.js').as_uri())}); console.log(typeof m.createShell)"], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.split()[:1]), (0, ["function"]), r.stderr)
 
     def test_tokens_json_follows_the_cascade(self):
         m = json.loads((ROOT / "dist/tokens.json").read_text())["modes"]
@@ -69,7 +84,7 @@ class Neutral(unittest.TestCase):
     def test_no_binary_besides_the_fonts(self):
         ls = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, cwd=ROOT)
         files = [ROOT / f for f in ls.stdout.split("\n") if f] if ls.returncode == 0 and ls.stdout else [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
-        odd = [str(p.relative_to(ROOT)) for p in files if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".db", ".sqlite", ".pem", ".key", ".env"} or (p.suffix == ".woff2" and p.parent.name != "fonts")]
+        odd = [str(p.relative_to(ROOT)) for p in files if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".db", ".sqlite", ".pem", ".key", ".env"} or (p.suffix == ".woff2" and "fonts" not in p.parts)]
         self.assertEqual(odd, [])
 
     def test_only_four_modes(self):
@@ -77,7 +92,7 @@ class Neutral(unittest.TestCase):
         for p in SHIPPED:
             if p.suffix == ".css":
                 self.assertNotIn("orbit", p.read_text().lower(), p.name)
-                self.assertLessEqual(set(re.findall(r'data-design="(\w+)"', p.read_text())), {"ember"}, p.name)
+                self.assertLessEqual(set(re.findall(r'data-design="(\w+)"', p.read_text())), {"ember", "classic"}, p.name)
 
 
 class Css(unittest.TestCase):
@@ -100,8 +115,13 @@ class Css(unittest.TestCase):
             for one in re.split(r",(?![^(]*\))", sel):
                 self.assertTrue(one.strip().startswith('[data-design="ember"]'), one.strip())
 
+    def test_frame_classes_of_ember_are_scoped_to_the_frame(self):
+        s = re.sub(r"@media[^{]*\{", "", nocomment((ROOT / "src/css/hn-ember.css").read_text()))
+        frame = r"\.hn-(?:frame|topbar|statusbar|main|target|side|brand|wordmark|server-card|menu-btn|crumb|nav|nsec|rail|avatar|pills)(?![a-z])"
+        self.assertEqual([one.strip() for sel in re.findall(r"([^{}]+)\{[^{}]*\}", s) for one in re.split(r",(?![^(]*\))", sel) if re.search(frame, one) and "data-hn-shell" not in one], [])
+
     def test_contrast_of_all_modes_and_sample_brands(self):
-        for brand in (None, ROOT / "examples/brands/sample-a.css", ROOT / "examples/brands/sample-b.css"):
+        for brand in (None, ROOT / "examples/brands/sample-a.css", ROOT / "examples/brands/sample-b.css", ROOT / "examples/brands/sample-primary.css"):
             self.assertEqual(check_contrast.check(brand)[0], [])
 
     def test_the_contrast_check_refuses_a_bad_brand(self):
@@ -111,6 +131,17 @@ class Css(unittest.TestCase):
             bad = " ".join(check_contrast.check(p)[0])
         self.assertIn("--hn-ok does not belong", bad)
         self.assertIn("brand-text on bg-panel", bad)
+
+    def test_the_main_button_slots_come_together_and_in_both_themes(self):
+        good = (ROOT / "examples/brands/sample-primary.css").read_text()
+        light, dark = good.split('[data-theme="dark"]')
+        cases = [("missing in light: --hn-on-primary", good.replace("--hn-on-primary: #ffffff;", "")), ("missing in dark", light), ("missing in dark: --hn-on-primary, --hn-primary-hover", light + '[data-theme="dark"] { --hn-primary: #7fd0d4 }'),
+                 ("on-primary on primary", good.replace("--hn-primary: #2f6f73", "--hn-primary: #7fb0b3")), ("--hn-ok does not belong", good + ":root { --hn-ok: #ff00ff }"), ("brand-text on", ":root { --hn-brand-text: #ffff00 }"),
+                 ("write it as #rrggbb", good.replace("--hn-primary: #2f6f73", "--hn-primary: rgb(1 2 3)"))]
+        for said, css in cases:
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / "b.css").write_text(css)
+                self.assertIn(said, " ".join(check_contrast.check(Path(d) / "b.css")[0]), said)
 
 
 class Hads(unittest.TestCase):

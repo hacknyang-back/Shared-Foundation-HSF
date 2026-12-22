@@ -323,7 +323,7 @@ def test_metrics_and_verdict(page, url):
       const out = [st('u'), st('n')];
       for (const v of [74.9, 75, 90, 0]) { m.set('u', { value: v }); out.push(st('u')); }
       m.set('u', { value: 99, judge: 20 }); out.push(st('u')); m.set('u', { value: NaN }); out.push(st('u')); m.set('n', { value: 0 }); out.push(st('n')); m.set('own', { value: 55 }); out.push(st('own')); return out; }""")
-    assert r == [["unknown", "—", None], ["unknown", "—", None], ["ok", "75%", "75"], ["warn", "75%", "75"], ["crit", "90%", "90"], ["ok", "0%", "0"], ["ok", "99%", "99"], ["unknown", "—", None], [None, "0건", None], ["warn", "55%", "55"]]
+    assert r == [["unknown", "—", None], ["unknown", "—", None], ["ok", "74%", "74"], ["warn", "75%", "75"], ["crit", "90%", "90"], ["ok", "0%", "0"], ["ok", "99%", "99"], ["unknown", "—", None], [None, "0건", None], ["warn", "55%", "55"]]
     v = page.evaluate("""() => { const v = HN.verdict(), t = c => (v.set(c), [v.el.dataset.state, v.el.querySelector('h2').textContent]);
       return [t([{ label: 'a', state: 'ok' }]), t([{ label: 'a', state: 'ok' }, { label: 'b' }]), t([{ label: 'a', state: 'ok' }, { label: 'b', state: 'perm' }]), t([{ label: 'a', state: 'warn' }, { label: 'b', state: 'crit' }]), t([])]; }""")
     assert v == [["ok", "모든 항목이 정상입니다"], ["unknown", "확인하지 못한 항목 1개"], ["ok", "모든 항목이 정상입니다"], ["crit", "위험 항목 1개"], ["unknown", "점검 결과 없음"]]

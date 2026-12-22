@@ -12,11 +12,14 @@ export const RETIRED = { orbit: 'classic' };
 const look = { themeKey: 'hn.theme', designKey: 'hn.design', designs: DESIGNS, design: 'ember', managed: false, wired: false, labels: null };
 const memory = new Map();          // private mode / blocked storage: the choice still works for this page
 const read = k => { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch { /* blocked */ } return memory.get(k) ?? null; };
+const forget = k => { memory.delete(k); try { localStorage.removeItem(k); } catch { /* blocked */ } };
 const write = (k, v) => { memory.set(k, v); try { localStorage.setItem(k, v); memory.delete(k); } catch { /* blocked */ } };
 const osDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 const root = () => document.documentElement;
 
 export const getTheme = () => { const v = read(look.themeKey); return THEMES.includes(v) ? v : osDark() ? 'dark' : 'light'; };
+/** What the user chose: 'light', 'dark' or 'system' (no choice, the OS setting is followed). getTheme() says what that means right now. */
+export const getThemeChoice = () => { const v = read(look.themeKey); return THEMES.includes(v) ? v : 'system'; };
 export function getDesign() {
   if (!look.managed) return root().dataset.design === 'ember' ? 'ember' : 'classic';
   const v = read(look.designKey), known = RETIRED[v] || v;
@@ -42,7 +45,9 @@ function wire() {
   document.addEventListener('click', e => { if (e.target.closest?.('[data-hn-theme-toggle]')) toggleTheme(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintButtons, { once: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!THEMES.includes(read(look.themeKey))) apply(); });
-  window.addEventListener('storage', e => { if (e.key === look.themeKey || (look.managed && e.key === look.designKey)) apply(); });   // another tab of the same product
+  // another tab of the same product; key null: everything was cleared
+  window.addEventListener('storage', e => { if (e.key === null || e.key === look.themeKey) apply(); else if (look.managed && e.key === look.designKey) apply(root().dataset.theme); });
+  window.addEventListener('pageshow', e => { if (e.persisted) apply(); });          // Back brings a page as it was left: the choice may be newer
 }
 /** Call once, as early as possible (in <head>: no flash of the wrong mode).
  *  prefix: storage key prefix, use one per product when products share an origin · themeKey/designKey: exact keys of an existing product
@@ -57,7 +62,9 @@ export function initLook({ prefix, themeKey, designKey, designs, design, labels 
   look.managed = true;
   wire(); apply();
 }
+/** 'light' | 'dark' | 'system' (forgets the choice and follows the OS again). store: false = until the next load only */
 export function setTheme(v, { store = true } = {}) {
+  if (v === 'system') { if (store) forget(look.themeKey); return apply(osDark() ? 'dark' : 'light'); }
   if (!THEMES.includes(v)) return;
   if (store) write(look.themeKey, v);
   apply(v);
@@ -68,7 +75,7 @@ export function setDesign(v) {
   const same = v === getDesign() && read(look.designKey) === v;
   if (same) return;
   write(look.designKey, v);
-  apply();
+  apply(root().dataset.theme);
 }
 /** The HADS 1.0.0 API. A page that only uses this keeps the Classic look: no data-design is ever set. */
 export const HNTheme = {

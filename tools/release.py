@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Make the release archive from a tag, so the archive and the code are the same commit by construction.
+"""Make the release archive from a commit, so the archive and the code are the same by construction.
 
-  python3 tools/release.py v1.0.0      → release/hacknyang-shared-foundation-1.0.0.tar.gz + .sha256
+  python3 tools/release.py v1.1.0                  → release/hacknyang-shared-foundation-1.1.0.tar.gz + .sha256, from the tag
+  python3 tools/release.py --candidate [commit]    the same before there is a tag. VERSION at that commit must end in -rc.N
 
-Refuses when VERSION at the tag differs or dist/ at the tag is not what src/ at the tag produces. The commit id is inside the archive:
+Refuses when VERSION differs from the tag, dist/ is not what src/ at that commit produces, or the installed copy does not check out.
+The commit id is inside the archive, and in its file COMMIT:
   gunzip -c FILE | git get-tar-commit-id      Stdlib + git only."""
 import hashlib
 import io
+import re
 import subprocess
 import sys
 import tarfile
@@ -21,10 +24,18 @@ def git(*a: str) -> bytes:
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or not sys.argv[1].startswith("v"):
+    args = sys.argv[1:]
+    if args[:1] == ["--candidate"] and len(args) <= 2:
+        tag = args[1] if len(args) == 2 else "HEAD"
+        version = git("show", f"{tag}:VERSION").decode().strip()
+        if not re.fullmatch(r"\d+\.\d+\.\d+-rc\.\d+", version):
+            print(f"VERSION at {tag} is {version}: not a release candidate")
+            return 1
+    elif len(args) == 1 and args[0].startswith("v"):
+        tag, version = args[0], args[0][1:]
+    else:
         print(__doc__)
         return 2
-    tag, version = sys.argv[1], sys.argv[1][1:]
     commit = git("rev-parse", f"{tag}^{{commit}}").decode().strip()
     name = f"hacknyang-shared-foundation-{version}"
     tar = git("archive", "--format=tar", f"--prefix={name}/", commit)
@@ -35,7 +46,8 @@ def main() -> int:
         if (top / "VERSION").read_text().strip() != version:
             print(f"VERSION at {tag} is not {version}")
             return 1
-        for cmd in (["tools/build.py", "--check"], ["-m", "unittest", "-q", "tests.test_static"]):
+        copy = str(Path(d) / "product/hn")
+        for cmd in (["tools/build.py", "--check"], ["-m", "unittest", "-q", "tests.test_static", "tests.test_vendor"], ["tools/vendor.py", copy], ["tools/vendor.py", copy, "--check"]):
             r = subprocess.run([sys.executable, "-B", *cmd], cwd=top, capture_output=True, text=True)
             if r.returncode:
                 print(r.stdout + r.stderr)
