@@ -1,8 +1,9 @@
 /* One screen: the whole menu and the whole page in sight. A look on top of Classic (js/hn-look.js SKINS), loaded only when a person chooses it.
    One sheet ruled by single lines, dark frame, plain cells; the brand colour only marks where you are. Nothing that can be clicked is lower than 28px.
-   Every rule starts with :root[data-skin="dense"], so it wins over the foundation's rule for the same part wherever the file stands in <head>. */
+   Every rule starts with :root[data-skin="dense"], so it wins over the foundation's rule for the same part wherever the file stands in <head>.
+   --hn-skin and nested rules: see arena.css. */
 :root[data-skin="dense"] {
-  --hn-r-chip: 3px; --hn-r-btn: 4px; --hn-r-panel: 0px; --hn-r-dialog: 0px; --hn-pill: 4px; --hn-content-max: none; --hn-w-sidebar: 248px; --hn-h-topbar: 44px; --hn-h-nav: 28px; --hn-h-control: 30px; --hn-h-control-sm: 28px; --hn-h-row: 30px;
+  --hn-skin: dense; --hn-r-chip: 3px; --hn-r-btn: 4px; --hn-r-panel: 0px; --hn-r-dialog: 0px; --hn-pill: 4px; --hn-content-max: none; --hn-w-sidebar: 248px; --hn-h-topbar: 44px; --hn-h-nav: 28px; --hn-h-control: 30px; --hn-h-control-sm: 28px; --hn-h-row: 30px;
   --hn-fs-sm: 12px; --hn-fs-md: 13px; --hn-fs-lg: 13px;
   --hn-frame: #23272e; --hn-frame-text: #f1f3f6; --hn-frame-text-2: #bcc3ce; --hn-frame-brand: #f1f3f6;
 }
@@ -30,16 +31,18 @@
   .hn-panel { border: 0; box-shadow: none; } .hn-panel-head { min-height: 28px; padding: 0 10px; background: var(--hn-bg-head); } .hn-panel-head :is(h2, h3) { font-size: 13px; font-weight: 700; } .hn-panel-body { padding: 4px 10px 6px; } .hn-table :is(th, td) { padding: 5px 10px; }
   .hn-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 0 12px; } .hn-verdict h2 { margin: 0; font-size: 14px; } .hn-checks { display: flex; flex: 1; flex-wrap: wrap; gap: 0 2px; } .hn-check { min-height: 32px; margin: 0; padding: 0 10px; gap: 6px; border-radius: 0; font-size: 13px; }
   .hn-block { background: var(--hn-bg-panel); }
-  a.hn-check:focus-visible { outline-offset: -2px; } .hn-slab :focus-visible { outline-color: var(--hn-slab-text); }
-  .hn-metrics { gap: 0; border: 0; border-radius: 0; box-shadow: none; } .hn-metric.hn-m { min-height: 0; padding: 5px 12px 6px; align-content: start; } .hn-metric .label { font-size: 12px; white-space: nowrap; }
+  :is(a.hn-check):focus-visible { outline-offset: -2px; } .hn-slab :focus-visible { outline-color: var(--hn-slab-text); }
+  .hn-metrics { gap: 0; border: 0; border-radius: 0; box-shadow: none; } .hn-metric.hn-m { min-height: 0; padding: 5px 12px 6px; align-content: start; } .hn-metric .label { font-size: 12px; }
   .hn-m .hn-m-num.hn-m-num { font-size: 21px; line-height: 26px; } .hn-m-num small { font-size: 12px; } .hn-metric > .foot { overflow: hidden; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 861px) {
   :root[data-skin="dense"] {
-    .hn-topbar { padding: 0 12px; } .hn-side .hn-search { display: none; } .hn-topbar .hn-search { display: flex; width: 190px; height: 30px; background: var(--hn-bg-muted); border-color: transparent; }
-    .hn-nsec-l { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2px; } .hn-nav-label { padding: 5px 8px 0; font-size: 12px; line-height: 18px; } .hn-nsec a.hn-rail { display: none; }
-    .hn-nav a:not(.hn-rail) { height: 28px; margin: 0; gap: 7px; padding: 0 8px; font-size: 13px; border-radius: 3px; } .hn-nav a .hn-i { display: none; } .hn-nav a[aria-current="page"] { background: var(--hn-bg-active); box-shadow: inset 3px 0 0 var(--hn-brand); }
-    .folded .hn-nsec-l { grid-template-columns: 1fr; } .folded .hn-nav a:not(.hn-rail) .hn-i { display: block; }
+    .hn-topbar { padding: 0 12px; }
+    .hn-nsec-l { display: flex; flex-wrap: wrap; gap: 0 2px; }          /* two in a line; a longer name takes a line of its own */ .hn-nav-label { padding: 5px 8px 0; font-size: 12px; line-height: 18px; } .hn-nsec a.hn-rail { display: none; }
+    .hn-nav a:not(.hn-rail) { flex: 0 1 calc(50% - 1px); max-width: 100%; height: 28px; margin: 0; gap: 7px; padding: 0 8px; font-size: 13px; border-radius: 3px; } .hn-nav a .hn-i { display: none; } .hn-nav a[aria-current="page"] { background: var(--hn-bg-active); box-shadow: inset 3px 0 0 var(--hn-brand); }
+    .folded .hn-nav a:not(.hn-rail) { flex-basis: 100%; } .folded .hn-nav a:not(.hn-rail) .hn-i { display: block; }
   }
 }
+/* the search goes up into the bar where the bar has room for it beside everything else */
+@media (min-width: 1180px) { :root[data-skin="dense"] { .hn-side .hn-search { display: none; } .hn-topbar .hn-search { display: flex; width: 190px; height: 30px; background: var(--hn-bg-muted); border-color: transparent; } } }
 @media (max-width: 860px) { :root[data-skin="dense"] { .hn-main { padding: 0 0 24px; } .hn-verdict { padding: 8px 12px; } .hn-checks { flex: 1 0 100%; margin: 0 -10px; } } }

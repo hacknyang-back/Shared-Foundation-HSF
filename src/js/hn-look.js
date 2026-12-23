@@ -14,8 +14,8 @@ export const THEMES = ['light', 'dark'];
 export const RETIRED = { orbit: 'classic' };
 
 const look = { themeKey: 'hn.theme', designKey: 'hn.design', designs: DESIGNS, design: 'ember', skins: '', managed: false, wired: false, labels: null };
-const memory = new Map();          // private mode / blocked storage: the choice still works for this page
-const read = k => { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch { /* blocked */ } return memory.get(k) ?? null; };
+const memory = new Map();          // private mode, blocked or full storage: the choice still works for this page
+const read = k => { if (memory.has(k)) return memory.get(k); try { return localStorage.getItem(k); } catch { return null; } };
 const forget = k => { memory.delete(k); try { localStorage.removeItem(k); } catch { /* blocked */ } };
 const write = (k, v) => { memory.set(k, v); try { localStorage.setItem(k, v); memory.delete(k); } catch { /* blocked */ } };
 const osDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -27,7 +27,7 @@ export const getThemeChoice = () => { const v = read(look.themeKey); return THEM
 export function getDesign() {
   if (!look.managed) return root().dataset.design === 'ember' ? 'ember' : 'classic';
   const v = read(look.designKey), known = RETIRED[v] || v, ok = d => look.designs.includes(d) && !broken.has(d);
-  return [known, SKINS[known], look.design, SKINS[look.design], ...look.designs].find(ok) || 'classic';
+  return [known, SKINS[known], look.design, SKINS[look.design], ...look.designs].find(ok) || SKINS[look.designs[0]] || 'classic';
 }
 /** The layout under the look: what decides between the icon rail and the labelled menu. */
 export const getLayout = () => (root().dataset.design === 'ember' ? 'ember' : 'classic');
@@ -42,33 +42,49 @@ function paintButtons() {
 const broken = new Set(), loading = new Map(); let wanted = null;
 const sheets = id => [...document.querySelectorAll('link[data-hn-skin]')].filter(l => l.dataset.hnSkin === id);
 const drop = id => { if (!loading.has(id)) sheets(id).forEach(l => l.remove()); };
-// a missing file (404) leaves an empty sheet, not none; the rules of another origin cannot be read, that one is there
-const filled = l => { try { return l.sheet?.cssRules.length > 0; } catch { return true; } };
-const arrives = l => filled(l) || new Promise(done => { const end = ok => { clearTimeout(late); l.onload = l.onerror = null; done(ok); }, late = setTimeout(end, 15000, false); l.onload = () => end(true); l.onerror = () => end(false); });
+// Every link writes down how it ended (hnGot: load or error), here and in hn-boot.js. What `sheet` holds after a failure is different for a 404, a closed
+// connection and another origin, and a file without rules is a good answer of a product that has nothing to add to a look
+const noted = l => { l.onload = l.onerror = e => { l.dataset.hnGot = e.type; }; return l; };
+const here = id => { const all = sheets(id); return all.length > 0 && all.every(l => l.dataset.hnGot === 'load'); };
+const arrives = l => (l.dataset.hnGot ? l.dataset.hnGot === 'load' : new Promise(done => { const late = setTimeout(done, 5000, false); for (const t of ['load', 'error']) l.addEventListener(t, () => { clearTimeout(late); done(t === 'load'); }, { once: true }); }));
 function load(id) {
   if (loading.has(id)) return loading.get(id);
   let links = sheets(id);
-  if (links.some(l => 'hnGone' in l.dataset)) { links.forEach(l => l.remove()); links = []; }          // hn-boot.js asked and it did not come: once more
-  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }          // from a script in <head> the first paint waits for it; later the word has no effect
+  if (links.some(l => l.dataset.hnGot === 'error')) { links.forEach(l => l.remove()); links = []; }          // hn-boot.js asked and it did not come: once more
+  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => noted(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) }))); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }          // from a script in <head> the first paint waits for it; later the word has no effect
   const all = Promise.all(links.map(arrives)).then(r => { loading.delete(id); const ok = r.every(Boolean); if (!ok) drop(id); return ok; });
   loading.set(id, all); links.forEach(l => l.isConnected || document.head.append(l));
   return all;
 }
-function apply(theme = getTheme(), arrived = false) {
-  const d = root().dataset, design = getDesign(), base = SKINS[design] || design, skin = SKINS[design] ? design : undefined;
-  let changed = false;
-  d.theme = theme;
-  if (look.managed && skin && !(sheets(skin).length && sheets(skin).every(filled))) {          // chosen before this page was opened, or in another tab: the file first
-    if (!d.design) { d.design = base; d.skin = skin; }          // nothing is painted yet: as hn-boot.js does it
-    load(skin).then(ok => { if (!ok) broken.add(skin); apply(d.theme, true); });          // what was measured before the file came is measured again
-  } else if (look.managed) {
-    changed = arrived || d.design !== base || d.skin !== skin; d.design = base;
-    if (skin) d.skin = skin; else delete d.skin;
-    for (const id in SKINS) if (id !== skin) drop(id);
+/** Puts a layout or a look on <html> and says whether that changed anything. null: what came is not this look, e.g. a server that answers every address
+ *  with its start page; then nothing is changed. */
+function wear(design) {
+  const d = root().dataset, own = v => Object.hasOwn(SKINS, v), skin = own(design) ? design : undefined, base = SKINS[design] || design, was = d.design, had = d.skin;
+  d.design = base; if (skin) d.skin = skin; else if (own(had)) delete d.skin;          // a data-skin of the product's own is left alone
+  if (skin && getComputedStyle(root()).getPropertyValue('--hn-skin').trim() !== skin) {
+    if (was) d.design = was; else delete d.design;
+    if (had) d.skin = had; else delete d.skin;
+    return null;
   }
+  for (const id in SKINS) if (id !== skin) drop(id);
+  return was !== base || (own(had) ? had : undefined) !== skin;
+}
+function tell(changed) {
   paintButtons();
   if (changed) window.dispatchEvent(new Event('hn:design'));
   window.dispatchEvent(new Event('hn:theme'));
+}
+function apply(theme = getTheme(), arrived = false) {
+  const d = root().dataset, design = getDesign(); let changed = false;
+  d.theme = theme;
+  if (look.managed && SKINS[design] && !here(design)) {          // chosen before this page was opened, or in another tab: the file first
+    if (!d.design) { d.design = SKINS[design]; d.skin = design; }          // nothing is painted yet: as hn-boot.js does it
+    load(design).then(ok => { if (!ok) broken.add(design); apply(d.theme, true); });          // what was measured before the file came is measured again
+  } else if (look.managed) {
+    changed = wear(design);
+    if (changed === null) { broken.add(design); if (d.skin === design) delete d.skin; drop(design); return apply(theme, true); }
+  }
+  tell(changed || arrived);
 }
 function wire() {
   if (look.wired) return;
@@ -77,7 +93,7 @@ function wire() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintButtons, { once: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!THEMES.includes(read(look.themeKey))) apply(); });
   // another tab of the same product; key null: everything was cleared
-  window.addEventListener('storage', e => { if (e.key === null || e.key === look.themeKey) apply(); else if (look.managed && e.key === look.designKey) apply(root().dataset.theme); });
+  window.addEventListener('storage', e => { if (e.key !== null && e.key !== look.themeKey && e.key !== look.designKey) return; if (e.key !== look.themeKey) { wanted = null; broken.clear(); } if (e.key !== look.designKey) apply(); else if (look.managed) apply(root().dataset.theme); });
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });          // Back brings a page as it was left: the choice may be newer
 }
 /** Call once, as early as possible (in <head>: no flash of the wrong mode).
@@ -109,12 +125,11 @@ export async function setDesign(v) {
   if (!look.managed || !look.designs.includes(v)) return true;
   wanted = v;
   if (SKINS[v] && !await load(v)) return wanted !== v;
-  if (wanted !== v) { if (root().dataset.skin !== v) drop(v); return true; }
-  const same = v === getDesign() && read(look.designKey) === v;
-  broken.delete(v);
-  if (same) return true;
-  write(look.designKey, v);
-  apply(root().dataset.theme);
+  if (wanted !== v) { if (getDesign() !== v) drop(v); return true; }
+  if (v === getDesign() && read(look.designKey) === v) return true;
+  const changed = wear(v);
+  if (changed === null) { if (root().dataset.skin !== v) drop(v); return false; }
+  broken.delete(v); write(look.designKey, v); tell(changed);
   return true;
 }
 /** The HADS 1.0.0 API. A page that only uses this keeps the Classic look: no data-design is ever set. */

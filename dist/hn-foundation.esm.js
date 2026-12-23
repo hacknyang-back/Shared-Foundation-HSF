@@ -6,7 +6,7 @@ const THEMES = ['light', 'dark'];
 const RETIRED = { orbit: 'classic' };
 const look = { themeKey: 'hn.theme', designKey: 'hn.design', designs: DESIGNS, design: 'ember', skins: '', managed: false, wired: false, labels: null };
 const memory = new Map();
-const read = k => { try { const v = localStorage.getItem(k); if (v !== null) return v; } catch { /* blocked */ } return memory.get(k) ?? null; };
+const read = k => { if (memory.has(k)) return memory.get(k); try { return localStorage.getItem(k); } catch { return null; } };
 const forget = k => { memory.delete(k); try { localStorage.removeItem(k); } catch { /* blocked */ } };
 const write = (k, v) => { memory.set(k, v); try { localStorage.setItem(k, v); memory.delete(k); } catch { /* blocked */ } };
 const osDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -16,7 +16,7 @@ const getThemeChoice = () => { const v = read(look.themeKey); return THEMES.incl
 function getDesign() {
   if (!look.managed) return root().dataset.design === 'ember' ? 'ember' : 'classic';
   const v = read(look.designKey), known = RETIRED[v] || v, ok = d => look.designs.includes(d) && !broken.has(d);
-  return [known, SKINS[known], look.design, SKINS[look.design], ...look.designs].find(ok) || 'classic';
+  return [known, SKINS[known], look.design, SKINS[look.design], ...look.designs].find(ok) || SKINS[look.designs[0]] || 'classic';
 }
 const getLayout = () => (root().dataset.design === 'ember' ? 'ember' : 'classic');
 const getDesigns = () => [...look.designs];
@@ -27,32 +27,45 @@ function paintButtons() {
 const broken = new Set(), loading = new Map(); let wanted = null;
 const sheets = id => [...document.querySelectorAll('link[data-hn-skin]')].filter(l => l.dataset.hnSkin === id);
 const drop = id => { if (!loading.has(id)) sheets(id).forEach(l => l.remove()); };
-const filled = l => { try { return l.sheet?.cssRules.length > 0; } catch { return true; } };
-const arrives = l => filled(l) || new Promise(done => { const end = ok => { clearTimeout(late); l.onload = l.onerror = null; done(ok); }, late = setTimeout(end, 15000, false); l.onload = () => end(true); l.onerror = () => end(false); });
+const noted = l => { l.onload = l.onerror = e => { l.dataset.hnGot = e.type; }; return l; };
+const here = id => { const all = sheets(id); return all.length > 0 && all.every(l => l.dataset.hnGot === 'load'); };
+const arrives = l => (l.dataset.hnGot ? l.dataset.hnGot === 'load' : new Promise(done => { const late = setTimeout(done, 5000, false); for (const t of ['load', 'error']) l.addEventListener(t, () => { clearTimeout(late); done(t === 'load'); }, { once: true }); }));
 function load(id) {
   if (loading.has(id)) return loading.get(id);
   let links = sheets(id);
-  if (links.some(l => 'hnGone' in l.dataset)) { links.forEach(l => l.remove()); links = []; }
-  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }
+  if (links.some(l => l.dataset.hnGot === 'error')) { links.forEach(l => l.remove()); links = []; }
+  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => noted(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) }))); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }
   const all = Promise.all(links.map(arrives)).then(r => { loading.delete(id); const ok = r.every(Boolean); if (!ok) drop(id); return ok; });
   loading.set(id, all); links.forEach(l => l.isConnected || document.head.append(l));
   return all;
 }
-function apply(theme = getTheme(), arrived = false) {
-  const d = root().dataset, design = getDesign(), base = SKINS[design] || design, skin = SKINS[design] ? design : undefined;
-  let changed = false;
-  d.theme = theme;
-  if (look.managed && skin && !(sheets(skin).length && sheets(skin).every(filled))) {
-    if (!d.design) { d.design = base; d.skin = skin; }
-    load(skin).then(ok => { if (!ok) broken.add(skin); apply(d.theme, true); });
-  } else if (look.managed) {
-    changed = arrived || d.design !== base || d.skin !== skin; d.design = base;
-    if (skin) d.skin = skin; else delete d.skin;
-    for (const id in SKINS) if (id !== skin) drop(id);
+function wear(design) {
+  const d = root().dataset, own = v => Object.hasOwn(SKINS, v), skin = own(design) ? design : undefined, base = SKINS[design] || design, was = d.design, had = d.skin;
+  d.design = base; if (skin) d.skin = skin; else if (own(had)) delete d.skin;          // a data-skin of the product's own is left alone
+  if (skin && getComputedStyle(root()).getPropertyValue('--hn-skin').trim() !== skin) {
+    if (was) d.design = was; else delete d.design;
+    if (had) d.skin = had; else delete d.skin;
+    return null;
   }
+  for (const id in SKINS) if (id !== skin) drop(id);
+  return was !== base || (own(had) ? had : undefined) !== skin;
+}
+function tell(changed) {
   paintButtons();
   if (changed) window.dispatchEvent(new Event('hn:design'));
   window.dispatchEvent(new Event('hn:theme'));
+}
+function apply(theme = getTheme(), arrived = false) {
+  const d = root().dataset, design = getDesign(); let changed = false;
+  d.theme = theme;
+  if (look.managed && SKINS[design] && !here(design)) {
+    if (!d.design) { d.design = SKINS[design]; d.skin = design; }
+    load(design).then(ok => { if (!ok) broken.add(design); apply(d.theme, true); });
+  } else if (look.managed) {
+    changed = wear(design);
+    if (changed === null) { broken.add(design); if (d.skin === design) delete d.skin; drop(design); return apply(theme, true); }
+  }
+  tell(changed || arrived);
 }
 function wire() {
   if (look.wired) return;
@@ -60,7 +73,7 @@ function wire() {
   document.addEventListener('click', e => { if (e.target.closest?.('[data-hn-theme-toggle]')) toggleTheme(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintButtons, { once: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!THEMES.includes(read(look.themeKey))) apply(); });
-  window.addEventListener('storage', e => { if (e.key === null || e.key === look.themeKey) apply(); else if (look.managed && e.key === look.designKey) apply(root().dataset.theme); });
+  window.addEventListener('storage', e => { if (e.key !== null && e.key !== look.themeKey && e.key !== look.designKey) return; if (e.key !== look.themeKey) { wanted = null; broken.clear(); } if (e.key !== look.designKey) apply(); else if (look.managed) apply(root().dataset.theme); });
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });
 }
 function initLook({ prefix, themeKey, designKey, designs, design, labels, skins } = {}) {
@@ -85,12 +98,11 @@ async function setDesign(v) {
   if (!look.managed || !look.designs.includes(v)) return true;
   wanted = v;
   if (SKINS[v] && !await load(v)) return wanted !== v;
-  if (wanted !== v) { if (root().dataset.skin !== v) drop(v); return true; }
-  const same = v === getDesign() && read(look.designKey) === v;
-  broken.delete(v);
-  if (same) return true;
-  write(look.designKey, v);
-  apply(root().dataset.theme);
+  if (wanted !== v) { if (getDesign() !== v) drop(v); return true; }
+  if (v === getDesign() && read(look.designKey) === v) return true;
+  const changed = wear(v);
+  if (changed === null) { if (root().dataset.skin !== v) drop(v); return false; }
+  broken.delete(v); write(look.designKey, v); tell(changed);
   return true;
 }
 const HNTheme = {
@@ -319,7 +331,9 @@ function result({ status, title, reason, observed, undo }) {
     h('div', h('b', title ? `${title} — ${L(key)}` : L(key)), reason || bad ? h('p', reason || L('noReason')) : null, st === 'success' ? h('p', String(observed)) : null),
     undo ? h('button.hn-btn.sm', { type: 'button', onclick: undo.run }, undo.label || L('undo')) : null);
 }
-const ems = s => [...s].reduce((n, c) => n - .055 + (c > '\u2e7f' ? .87 : /\d/.test(c) ? .615 : /[ .,:;'|ijl]/.test(c) ? .26 : /[MWmw%—]/.test(c) ? .9 : .64), 0);
+const ADVANCE = '56BXYrY0>>K[6G5=ZZZZZZZZZZ55[[[Lt]ZaaUTcc4PZQqdeXeYYYc]xY[W>=>HFKRWQWS>VT22P2oTUVV?N>SQjOQO>;>[';
+const wide = c => (/\d/.test(c) ? .614 : c > '\u2e7f' ? .864 : c === '·' ? .254 : (ADVANCE.charCodeAt(c.charCodeAt(0) - 32) - 28 || 64) / 100);
+const ems = (s, closer = 0) => [...s].reduce((n, c) => n + wide(c) - closer, 0);
 function metrics(defs) {
   const parts = new Map(), link = d => (unsafe(d.href) ? null : d.href);
   const el = h('div.hn-metrics', defs.map(d => {
@@ -342,7 +356,8 @@ function metrics(defs) {
     if (p.sig === sig && typeof note !== 'object') return; p.sig = sig;
     const long = text.length > 5, unit = has ? (p.usage ? '%' : p.d.unit || '') : '';
     p.num.classList.toggle('long', long); p.card.toggleAttribute('data-long', long);
-    for (const [k, v] of [['num', Math.max(...(long ? text.split(' ') : [text]).map(ems))], ['line', ems(text)], ['unit', ems(String(unit))]]) p.card.style.setProperty(`--hn-${k}-em`, v.toFixed(2));
+    const closer = long ? .04 : .055, em = s => ems(s, closer);
+    for (const [k, v] of [['num', Math.max(...(long ? text.split(' ') : [text]).map(em))], ['line', em(text)], ['unit', unit ? .22 + ems(String(unit)) : 0]]) p.card.style.setProperty(`--hn-${k}-em`, v.toFixed(2));
     if (st) p.card.dataset.state = st; else delete p.card.dataset.state;
     p.num.replaceChildren(text, ...(unit ? [h('small', unit)] : []));
     p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', said)] : []), ...(note ? [h('small', note)] : []));

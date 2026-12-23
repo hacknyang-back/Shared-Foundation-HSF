@@ -16,7 +16,7 @@ import check_contrast  # noqa: E402
 
 HADS = ROOT / "tests/fixtures/hads-1.0.0"
 SHIPPED = [p for d in ("src", "dist") for p in (ROOT / d).rglob("*") if p.is_file()]
-BUDGET = {"hn-foundation.css": (69_500, 12_400), "hn-foundation.js": (52_800, 18_300), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_600, 880), "skins/arena.css": (9_000, 2_600), "skins/dense.css": (5_600, 1_800)}      # raw, gzip -9
+BUDGET = {"hn-foundation.css": (69_500, 12_400), "hn-foundation.js": (53_800, 18_700), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_600, 880), "skins/arena.css": (9_000, 2_600), "skins/dense.css": (5_700, 1_850)}      # raw, gzip -9
 
 
 def nocomment(s: str) -> str:
@@ -217,6 +217,14 @@ class Skins(unittest.TestCase):
             self.assertGreater(len(rules), 4)
             for sel, _ in rules:
                 self.assertTrue(sel.startswith(f':root[data-skin="{name}"]') and "," not in sel.split(" ")[0], sel)
+
+    def test_the_file_says_its_name_and_browsers_of_2023_read_all_of_it(self):
+        """js/hn-look.js finds --hn-skin and knows that the file came. A nested rule that starts with a tag name is dropped by the first browsers with nesting, with what follows."""
+        for name in build.SKINS:
+            self.assertIn(f"--hn-skin: {name};", self.rules(name)[0][1])
+            nested = [sel.strip() for _, block in self.rules(name) for sel in re.findall(r"(?:^|[;{}])\s*([^;{}]+?)\s*(?=\{)", block)]
+            self.assertGreater(len(nested), 20)
+            self.assertEqual([s for s in nested if re.match(r"[A-Za-z]", s)], [], name)
 
     def test_values_have_the_common_prefix_are_defined_and_are_the_only_place_of_colours(self):
         known = "".join(nocomment(p.read_text()) for p in (ROOT / "src/css").glob("*.css"))

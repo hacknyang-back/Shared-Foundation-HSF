@@ -76,9 +76,12 @@ export function result({ status, title, reason, observed, undo }) {
  *    usage = a share of a known total in %; its state comes from the one shared rule (75 / 90, or the product's thresholds)
  *    value = a count or rate; no percentage is invented, the product passes the state (or none)
  *  set(id, { value, judge, state, note, foot })   judge: the value to judge by, e.g. the 30 s average, while `value` is shown */
-// Width of a text in em as Ember writes it: Pretendard with tabular digits, .055em closer together. Rather a little too wide than too narrow.
-// A number is as large as its cell allows (Ember, arena); what it needs is known from this without measuring the page.
-const ems = s => [...s].reduce((n, c) => n - .055 + (c > '\u2e7f' ? .87 : /\d/.test(c) ? .615 : /[ .,:;'|ijl]/.test(c) ? .26 : /[MWmw%—]/.test(c) ? .9 : .64), 0);
+// Width of a text in em: Pretendard with tabular digits, every letter `closer` by what Ember sets (.055, a long one .04, the unit 0). A number is as large as its cell allows (Ember, arena),
+// and what it needs is known from this without measuring the page. ADVANCE: ' ' to '~', one character each, its code less 28 is the width in 1/100 em
+// (the font's own table; tests/test_skins.py compares). The rest: Hangul and other full-width letters, then a middle value.
+const ADVANCE = '56BXYrY0>>K[6G5=ZZZZZZZZZZ55[[[Lt]ZaaUTcc4PZQqdeXeYYYc]xY[W>=>HFKRWQWS>VT22P2oTUVV?N>SQjOQO>;>[';
+const wide = c => (/\d/.test(c) ? .614 : c > '\u2e7f' ? .864 : c === '·' ? .254 : (ADVANCE.charCodeAt(c.charCodeAt(0) - 32) - 28 || 64) / 100);
+const ems = (s, closer = 0) => [...s].reduce((n, c) => n + wide(c) - closer, 0);
 export function metrics(defs) {
   const parts = new Map(), link = d => (unsafe(d.href) ? null : d.href);
   const el = h('div.hn-metrics', defs.map(d => {
@@ -102,7 +105,8 @@ export function metrics(defs) {
     if (p.sig === sig && typeof note !== 'object') return; p.sig = sig;
     const long = text.length > 5, unit = has ? (p.usage ? '%' : p.d.unit || '') : '';          // a long one may break between words: its longest word counts
     p.num.classList.toggle('long', long); p.card.toggleAttribute('data-long', long);
-    for (const [k, v] of [['num', Math.max(...(long ? text.split(' ') : [text]).map(ems))], ['line', ems(text)], ['unit', ems(String(unit))]]) p.card.style.setProperty(`--hn-${k}-em`, v.toFixed(2));
+    const closer = long ? .04 : .055, em = s => ems(s, closer);
+    for (const [k, v] of [['num', Math.max(...(long ? text.split(' ') : [text]).map(em))], ['line', em(text)], ['unit', unit ? .22 + ems(String(unit)) : 0]]) p.card.style.setProperty(`--hn-${k}-em`, v.toFixed(2));
     if (st) p.card.dataset.state = st; else delete p.card.dataset.state;
     p.num.replaceChildren(text, ...(unit ? [h('small', unit)] : []));
     p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', said)] : []), ...(note ? [h('small', note)] : []));

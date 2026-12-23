@@ -1,9 +1,10 @@
 /* Arena: the state of a system as a match in play. A look on top of Ember (js/hn-look.js SKINS), loaded only when a person chooses it.
    Slate blue instead of black, cut corners, slanted heavy numbers, state as segments. What moves, moves because someone pointed at it.
    Every rule starts with :root[data-skin="arena"], so it wins over the foundation's rule for the same part wherever the file stands in <head>.
+   --hn-skin says that this file is here: js/hn-look.js looks for it. A nested rule does not start with a tag name (:is(a.x)): browsers of 2023 would drop it.
    A browser without corner-shape draws the corners square: same sizes, same places. */
 :root[data-skin="arena"] {
-  --hn-cut: 0px; --hn-r-chip: 0px; --hn-r-btn: 0px; --hn-r-panel: 0px; --hn-r-dialog: 0px; --hn-pill: 0px; --hn-content-max: 1800px;
+  --hn-skin: arena; --hn-cut: 0px; --hn-r-chip: 0px; --hn-r-btn: 0px; --hn-r-panel: 0px; --hn-r-dialog: 0px; --hn-pill: 0px; --hn-content-max: 1800px;
 }
 @supports (corner-shape: bevel) { :root[data-skin="arena"] { --hn-cut: 14px; } }
 :root[data-skin="arena"][data-theme="light"] {
@@ -38,14 +39,14 @@
   .hn-table :is(th, td) { padding-left: 18px; padding-right: 18px; } .hn-tabs button { border-radius: 0; }
   /* the verdict is one line of objectives: a bar of the state on top, the word below */
   .hn-verdict { display: flex; align-items: center; gap: 10px 26px; height: auto; padding: 12px 18px; } .hn-verdict h2 { flex: none; margin: 0; font-size: 25px; font-weight: 800; }
-  .hn-checks { flex: 1; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; } .hn-check { position: relative; min-height: 46px; padding: 10px 12px 6px; border-radius: 0; background: var(--hn-chip-ok); flex-wrap: wrap; gap: 0 8px; } .hn-check span { flex: 1 0 auto; max-width: calc(100% - 26px); } .hn-check[data-state="warn"] { background: var(--hn-warn-soft); } .hn-check[data-state="crit"] { background: var(--hn-err-soft); } a.hn-check:hover { background: var(--hn-bg-active); }
+  .hn-checks { flex: 1; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; } .hn-check { position: relative; min-height: 46px; padding: 10px 12px 6px; border-radius: 0; background: var(--hn-chip-ok); flex-wrap: wrap; gap: 0 8px; } .hn-check span { flex: 1 0 auto; max-width: calc(100% - 26px); } .hn-check[data-state="warn"] { background: var(--hn-warn-soft); } .hn-check[data-state="crit"] { background: var(--hn-err-soft); } :is(a.hn-check):hover { background: var(--hn-bg-active); }
   .hn-check::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--hn-line-strong); } .hn-check[data-state="ok"]::before { background: var(--hn-ok-dot); } .hn-check[data-state="warn"]::before { background: var(--hn-warn-dot); } .hn-check[data-state="crit"]::before { background: var(--hn-err-dot); }
   /* numbers: a row of stat plates */
   .hn-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; }
   .hn-m { position: relative; container-type: inline-size; min-width: 0; gap: 2px; padding: 12px 16px 12px 20px; background: var(--hn-bg-panel); border-radius: 0 var(--hn-cut) 0 0; } .hn-m::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--hn-line-strong); }
-  a.hn-m:hover { background: var(--hn-bg-surface); } a.hn-m:hover::before { background: var(--hn-brand); }
+  :is(a.hn-m):hover { background: var(--hn-bg-surface); } :is(a.hn-m):hover::before { background: var(--hn-brand); }
   .hn-m { --hn-num-size: 38px; --hn-num-line: 43px; } .hn-m[data-long] { --hn-num-size: 30px; }
-  .hn-m .hn-m-num:is(*, .long) { margin: 0; max-width: none; font-size: var(--hn-num-size); font-size: clamp(16px, (100cqi - var(--hn-unit-em) * 15px - 6px) / (var(--hn-line-em) * 1.16), var(--hn-num-size)); line-height: var(--hn-num-line); font-weight: 800; letter-spacing: -.03em; white-space: nowrap; } .hn-m .hn-m-num small { font-size: 15px; line-height: 1; font-weight: 700; }
+  .hn-m .hn-m-num:is(*, .long) { margin: 0; max-width: none; font-size: var(--hn-num-size); font-size: clamp(12px, (100cqi - var(--hn-unit-em) * 16px - 6px) / (var(--hn-line-em) * 1.2), var(--hn-num-size)); line-height: var(--hn-num-line); font-weight: 800; letter-spacing: -.03em; white-space: normal; word-break: keep-all; overflow-wrap: normal; } .hn-m .hn-m-num small { display: inline-block; font-size: 15px; line-height: 1; font-weight: 700; }
   /* the focus ring where the brand would not show: on the marked place, on the rail and on a slab */
   .hn-pills a[aria-current]:focus-visible { outline-color: var(--hn-on-ink); } .hn-nav a:not(.hn-rail)[aria-current]:focus-visible { outline-color: var(--hn-text); } .hn-slab :focus-visible { outline-color: var(--hn-slab-text); }
   .hn-track { height: 10px; border-radius: 0; } .hn-track i { border-radius: 0; background-image: repeating-linear-gradient(90deg, transparent 0 9px, var(--hn-bg-panel) 9px 11px); }

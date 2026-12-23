@@ -10,6 +10,6 @@
   const pick = [now, skins[now], first, skins[first], offered[0]].find(x => has(offered, x)), skin = skins[pick];
   set.design = skin || pick;
   // blocking = render: the first paint waits for the look's file (a browser without it paints the plain layout first). Addresses from this tag, the name from the list above
-  if (skin) { set.skin = pick; d.hnSkins.trim().split(/\s+/).forEach(u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.dataset.hnSkin = pick; l.onerror = () => { l.dataset.hnGone = ''; }; l.href = u.replace('{}', pick); document.head.append(l); }); }
+  if (skin) { set.skin = pick; d.hnSkins.trim().split(/\s+/).forEach(u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('blocking', 'render'); l.dataset.hnSkin = pick; l.onload = l.onerror = e => { l.dataset.hnGot = e.type; }; l.href = u.replace('{}', pick); document.head.append(l); }); }
   set.theme = has(['light', 'dark'], theme) ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 })();

@@ -7,24 +7,24 @@
 고를 수 있는 디자인이 둘에서 넷이 되었다: Ember, 클래식, **아레나**, **한 화면**. 1.0.0~1.2.0 을 쓰는 제품은 **코드를 고치지 않고** 올릴 수 있고, 새 디자인을 켜기 전에는 보이는 것이 달라지지 않는다(아래 하나만 예외). 확인한 것과 남은 것은 [docs/VERIFICATION.md](docs/VERIFICATION.md), [docs/TO_VERIFY.md](docs/TO_VERIFY.md).
 
 ### 화면에 보이는 값과 동작이 달라지는 것 (올리기 전에 읽을 것)
-- **Ember 의 큰 숫자가 칸을 넘지 않는다.** 긴 낱말이나 단위가 긴 숫자는 옆 칸을 덮거나 창 밖으로 나갔다. 이제 자리가 모자란 지표가 칸을 더 넓게 쓰거나 다음 줄로 가고, 카드보다 긴 것만 작아진다. 원래 칸에 들어가던 숫자는 그대로다. 예외는 띄어쓰기 없는 여덟 글자 이상의 한글 낱말로, 들어가던 폭에서도 조금 작아지거나 자리를 옮길 수 있다.
+- **Ember 의 큰 숫자가 칸을 넘지 않는다.** 긴 낱말이나 단위가 긴 숫자는 옆 칸을 덮거나 창 밖으로 나갔다. 이제 자리가 모자란 지표가 칸을 더 넓게 쓰거나 다음 줄로 가고, 카드보다 긴 것만 작아진다. 낱말 중간에서 끊기던 영어 상태(`Connecte/d`)도 온전히 보인다. 원래 온전히 들어가던 숫자는 그대로다. 예외는 칸에 1 px 안팎으로 겨우 들어가던 경우로, 다음 줄로 갈 수 있다(잰 7,518가지 가운데 26가지).
 - **`HN.setDesign()` 이 Promise 를 돌려준다**(전에는 아무것도 돌려주지 않았다). Ember 와 클래식은 전처럼 부른 순간 바뀌므로 기다리지 않아도 된다.
 - **TypeScript**: `Design` 형이 `'ember' | 'classic' | 'arena' | 'dense'` 로 넓어졌다. `getDesign()` 의 값을 두 경우로만 나누던 코드는 새 형 `Layout` 과 `getLayout()` 을 쓴다. 새 디자인을 켜지 않은 제품에서 `getDesign()` 이 돌려주는 값은 전과 같다.
 
 ### 더한 것
-- **아레나**(`arena`, Ember 위)와 **한 화면**(`dense`, 클래식 위). `dist/skins/` 의 파일 하나씩이고, 고른 사람만 받으며 한 번에 하나만 남는다. 제품은 두 스크립트 태그에 `data-hn-skins="/static/hn/dist/skins/{}.css"` 를 적어 켠다([디자인](docs/ADAPTER.md#디자인)). 파일을 받지 못하면 쓰던 디자인이 남고 까닭을 알린다.
+- **아레나**(`arena`, Ember 위)와 **한 화면**(`dense`, 클래식 위). `dist/skins/` 의 파일 하나씩이고, 고른 사람만 받으며 한 번에 하나만 남는다. 제품은 두 스크립트 태그에 `data-hn-skins="/static/hn/dist/skins/{}.css"` 를 적어 켠다([디자인](docs/ADAPTER.md#디자인)). 파일이 오지 않거나, 온 것이 그 디자인이 아니거나, 5초 안에 오지 않으면 쓰던 디자인이 남고 까닭을 알린다.
 - `initLook({ skins })`, `HN.SKINS`, `HN.getLayout()`, 형 `Layout`. `<html>` 의 새 속성 `data-skin`.
 - 지표 카드에 `data-long` 속성과 `--hn-num-em`, `--hn-line-em`, `--hn-unit-em`(글자의 폭. 부품이 스스로 적는다).
 - `examples/looks.html`: 네 디자인을 바로 열어 보는 예제. JavaScript 와 React 참조 구현도 네 디자인을 켰다.
-- `audit_page.py --skins`: 새 디자인까지 여덟 모드를 본다. `check_contrast.py` 와 `tokens.json` 도 새 디자인을 안다.
+- `audit_page.py --skins`: 새 디자인까지 여덟 모드를 본다. `check_contrast.py` 도 새 디자인의 색을 계산한다.
 
 ### 고친 것
 - 예제: 휴대폰 폭에서 콘솔의 입력 칸이 창보다 넓던 것.
 - 가끔 실패하던 시험 둘. 까닭은 브라우저에 있었고 확인하는 내용은 그대로다([까닭](docs/VERIFICATION.md)).
 
 ### 커진 것
-- 모든 제품: `hn-foundation.js` 49.2 → 52.5 KB (gzip 16.9 → 18.2), `hn-foundation.css` 68.1 → 69.2 KB (gzip 12.0 → 12.3), `hn-boot.js` 0.9 → 1.5 KB (gzip 0.5 → 0.8).
-- 고른 사람만: `skins/arena.css` 8.8 KB (gzip 2.5), `skins/dense.css` 5.5 KB (gzip 1.8).
+- 모든 제품: `hn-foundation.js` 49.2 → 53.6 KB (gzip 17.0 → 18.7), `hn-foundation.css` 68.1 → 69.3 KB (gzip 12.1 → 12.4), `hn-boot.js` 0.9 → 1.5 KB (gzip 0.5 → 0.8).
+- 고른 사람만: `skins/arena.css` 8.9 KB (gzip 2.5), `skins/dense.css` 5.6 KB (gzip 1.8).
 
 ## [1.2.0] — 2026-12-23
 

@@ -562,8 +562,9 @@ a.hn-check:hover { background: var(--hn-bg-surface); }
 [data-design="ember"] .hn-m .hn-m-num { display: block; margin: auto 0 4px -4px; font-size: clamp(64px, 6vw, 92px); line-height: .95; font-weight: 400; letter-spacing: -.055em; } [data-design="ember"] .hn-m .hn-m-num small { font-size: 26px; font-weight: 400; color: var(--hn-text-3); margin-left: 5px; }
 [data-design="ember"] .hn-m .hn-m-num.long { font-size: clamp(30px, 3vw, 52px); line-height: 1.05; letter-spacing: -.04em; white-space: normal; word-break: keep-all; }
 @supports (width: 1cqi) {
-  [data-design="ember"] .hn-m { --hn-num-size: clamp(64px, 10cqi, 92px); --hn-num-px: min(var(--hn-num-size), (100cqi - var(--hn-unit-em) * 26px - 2px) / var(--hn-num-em)); min-width: min(100%, var(--hn-num-em) * var(--hn-num-px) + var(--hn-unit-em) * 26px + 2px); }
-  [data-design="ember"] .hn-m[data-long] { --hn-num-size: clamp(30px, 5cqi, 52px); } [data-design="ember"] .hn-m .hn-m-num { font-size: var(--hn-num-px); } [data-design="ember"] .hn-m .hn-m-num.long { font-size: var(--hn-num-px); }
+  [data-design="ember"] .hn-m { --hn-num-size: clamp(64px, 10cqi, 92px); --hn-unit-px: calc(var(--hn-unit-em) * 26px - 4px); --hn-num-px: min(var(--hn-num-size), (100cqi - var(--hn-unit-px)) / var(--hn-num-em)); min-width: min(100%, var(--hn-num-em) * var(--hn-num-px) + var(--hn-unit-px)); }
+  [data-design="ember"] .hn-m[data-long] { --hn-num-size: clamp(30px, 5cqi, 52px); --hn-unit-px: -3px; }
+  [data-design="ember"] .hn-m .hn-m-num { font-size: var(--hn-num-px); } [data-design="ember"] .hn-m .hn-m-num.long { font-size: var(--hn-num-px); }
 }
 @media (max-width: 700px) {
   [data-design="ember"] .hn-m { flex-basis: 100%; display: grid; grid-template-columns: minmax(104px, auto) minmax(0, 1fr); gap: 4px 14px; align-items: center; } [data-design="ember"] .hn-m .hn-m-num { grid-area: 1 / 1 / 4 / 2; margin: 0; font-size: 50px; } [data-design="ember"] .hn-m .hn-m-num.long { max-width: 46vw; font-size: 30px; } [data-design="ember"] .hn-m :is(.main, .hn-track, .foot) { grid-column: 2; }
