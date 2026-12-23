@@ -142,7 +142,7 @@ python3 tools/audit_page.py http://127.0.0.1:포트/ --prefix 제품약칭 --rou
 
 | | 원본 | gzip -9 |
 |---|---|---|
-| `hn-foundation.css` | ≤ 69.7 KB | ≤ 12.5 KB |
+| `hn-foundation.css` | ≤ 69.8 KB | ≤ 12.5 KB |
 | `hn-foundation.js` | ≤ 53.8 KB | ≤ 18.7 KB |
 | `hn-boot.js` | ≤ 1.6 KB | ≤ 0.88 KB |
 | `hn-tokens.css` (토큰만) | ≤ 9.5 KB | ≤ 2.7 KB |

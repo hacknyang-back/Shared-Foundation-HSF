@@ -121,9 +121,18 @@ def test_a_tab_whose_storage_was_full_follows_the_others_again(product, page, ur
 
 
 def test_a_page_that_was_busy_too_long_still_gets_its_look(product, page):
-    """The time limit is for a file that does not come, not for a page that had no time to look."""
-    p = product("classic")
-    assert p.evaluate("() => { const said = HN.setDesign('dense'); const end = performance.now() + 5600; return new Promise(r => setTimeout(() => { while (performance.now() < end); said.then(r); }, 0)); }") is True and p.evaluate(STATE)["skin"] == "dense"
+    """The time limit is for a file that does not come. After a long script the timer is due and the file is there: the file counts."""
+    held = []; p = product("classic"); page.route("**/skins/dense.css", lambda r: held.append(r)); page.clock.install()
+    p.evaluate("() => { window.said = null; HN.setDesign('dense').then(x => { window.said = x; }); }")
+    while not held:
+        p.wait_for_timeout(20)
+    page.clock.fast_forward(5600); assert p.evaluate("said") is None          # one jump, as after 5.6 s of work: what was due runs once
+    held[0].continue_()
+    for _ in range(100):
+        if p.evaluate("said") is not None:
+            break
+        p.wait_for_timeout(20)
+    assert p.evaluate("said") is True and p.evaluate(STATE)["skin"] == "dense"
 
 
 def test_an_attribute_of_the_products_own_and_a_full_storage(product, page, url):
@@ -276,6 +285,25 @@ def test_a_number_stays_in_its_cell(page, url, look, window):
     if look in OF:
         page.add_style_tag(url=f"{url}/dist/skins/{look}.css")
     assert page.evaluate(CELLS, [NUMBERS, look, OF.get(look, look), [292, 362] if window < 700 else [220, 280, 340, 460, 620, 900, 1300]]) == []
+
+
+OWN = [('[data-design="ember"] .hn-m .hn-m-num { font-size: 48px; }', "fontSize", "48px"), ('[data-design="ember"] .hn-metrics .hn-m-num { font-size: 3rem; }', "fontSize", "48px"), ('[data-design="ember"] .hn-m .hn-m-num { white-space: nowrap; }', "whiteSpace", "nowrap"),
+       (".hn-m .hn-m-num { white-space: nowrap; }", "whiteSpace", "nowrap"), (".hn-m .hn-m-num small { display: none; }", "small.display", "none"), (".hn-m-num small { margin-right: 6px; }", "small.marginRight", "6px"), ('[data-design="ember"] .hn-m .hn-m-num small { font-size: 18px; }', "small.fontSize", "18px")]
+
+
+@pytest.mark.parametrize("own, prop, want", OWN)
+def test_what_a_product_wrote_for_its_numbers_still_wins(page, url, own, prop, want):
+    """Each rule won with 1.2.0, loaded after the foundation. 1.3.0 divides the room between number and unit without outweighing them."""
+    page.set_viewport_size({"width": 1440, "height": 900}); page.goto(url + "/tests/harness.html")
+    got = page.evaluate("""([own, prop]) => { const s = new CSSStyleSheet(); s.replaceSync(own); document.adoptedStyleSheets = [s]; document.documentElement.dataset.design = 'ember'; const m = HN.metrics([['a', '건'], ['b', 'ms']].map(([id, unit]) => ({ id, label: id, kind: 'value', unit }))), box = HN.h('div', m.el); box.style.width = '860px'; document.body.replaceChildren(box); m.set('a', { value: 1204 }); m.set('b', { value: 12.5 });
+      return [...m.el.querySelectorAll(prop.startsWith('small.') ? '.hn-m-num small' : '.hn-m-num')].map(e => getComputedStyle(e)[prop.split('.').pop()]); }""", [own, prop])
+    assert got == [want, want]
+
+
+def test_a_long_number_written_by_hand_keeps_its_size(page, url):
+    """HADS markup without js/hn-status.js: nobody calculated its width, so it has the size of 1.2.0."""
+    page.set_viewport_size({"width": 1440, "height": 900}); page.goto(url + "/tests/harness.html")
+    assert page.evaluate("""() => { document.documentElement.dataset.design = 'ember'; document.body.innerHTML = '<div><div class="hn-metrics"><div class="hn-m"><b class="hn-m-num long">37시간 40분</b></div><div class="hn-m"><b class="hn-m-num">128</b></div></div></div>'; document.body.firstChild.style.width = '240px'; return [...document.querySelectorAll('.hn-m-num')].map(e => getComputedStyle(e).fontSize); }""") == ["30px", "64px"]
 
 
 @pytest.mark.parametrize("look", ["ember", *OF])

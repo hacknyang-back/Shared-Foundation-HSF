@@ -1,6 +1,6 @@
 # 작업 재개 기록
 
-중단되면 이 파일부터 읽는다. 결과와 교훈은 [HSF-RESULT.md](HSF-RESULT.md).
+중단되면 이 파일부터 읽는다. 지금 버전은 1.3.0 이고, 버전마다 한 일은 [docs/HISTORY.md](docs/HISTORY.md) 에 있다. 아래의 "진행" 은 1.1.0 작업의 기록이다. 결과와 교훈은 [HSF-RESULT.md](HSF-RESULT.md).
 
 - 브랜치 `improvement/hkc-20261222`, 기준 `v1.0.0` = `a1387bb` (당시 main 과 같음). 결과는 1.1.0.
 - 2026-12-23 소유자가 main 병합, 태그 `v1.1.0`, GitHub 릴리스를 승인했다. **이 작업은 끝났다.**
@@ -18,6 +18,6 @@
 
 ## 다시 시작하는 법
 
-1. `git log -3`, `git status` 로 main 이 origin 과 같은지 보고, `gh release view v1.1.0` 으로 릴리스를 확인한다.
+1. `git log -3`, `git status` 로 main 이 origin 과 같은지 보고, `gh release view` 로 마지막 릴리스를 확인한다.
 2. README 의 "고치고 검증하기" 대로 시험한다. React 는 `cd examples/reference-react && npm ci && npm run build && npm run build:dev` 가 먼저다.
 3. 다음 할 일은 [docs/ROADMAP.md](docs/ROADMAP.md) 의 제품 적용이다. 제품 저장소는 따로 승인을 받는다.

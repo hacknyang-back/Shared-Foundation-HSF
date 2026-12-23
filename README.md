@@ -80,7 +80,7 @@ const view = HN.outlet(shell.main);
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 덜 일하기 원칙과 측정 방법 |
 | [docs/STABILITY.md](docs/STABILITY.md) | 정직한 상태 표시와 안전한 변경 |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) · [docs/TO_VERIFY.md](docs/TO_VERIFY.md) | 무엇을 어떻게 확인했나 · 확인하지 못한 것과 알려진 한계 |
-| [docs/ROADMAP.md](docs/ROADMAP.md) · [HSF-RESULT.md](HSF-RESULT.md) | 다음에 할 일 · 1.1.0 작업 결과와 제품군이 다시 쓸 교훈 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/HISTORY.md](docs/HISTORY.md) · [HSF-RESULT.md](HSF-RESULT.md) | 다음에 할 일 · 버전마다 한 일과 배운 것 · 1.1.0 작업 결과와 제품군이 다시 쓸 교훈 |
 | [PROVENANCE.md](PROVENANCE.md) · [CHANGELOG.md](CHANGELOG.md) | 원본 출처 · 변경 이력 |
 
 ## 폴더
