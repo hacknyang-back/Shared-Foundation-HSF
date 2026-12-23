@@ -16,7 +16,7 @@ import check_contrast  # noqa: E402
 
 HADS = ROOT / "tests/fixtures/hads-1.0.0"
 SHIPPED = [p for d in ("src", "dist") for p in (ROOT / d).rglob("*") if p.is_file()]
-BUDGET = {"hn-foundation.css": (61_000, 11_500), "hn-foundation.js": (49_500, 17_000), "hn-tokens.css": (8_500, 2_700), "hn-boot.js": (1_000, 600)}      # raw, gzip -9
+BUDGET = {"hn-foundation.css": (68_500, 12_100), "hn-foundation.js": (49_500, 17_000), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_000, 600)}      # raw, gzip -9
 
 
 def nocomment(s: str) -> str:
@@ -55,7 +55,7 @@ class Build(unittest.TestCase):
     def test_tokens_json_follows_the_cascade(self):
         m = json.loads((ROOT / "dist/tokens.json").read_text())["modes"]
         self.assertEqual(sorted(m), ["classic-dark", "classic-light", "ember-dark", "ember-light"])
-        self.assertEqual([m[k]["bg-page"] for k in sorted(m)], ["#0b0b0d", "#e9e8ec", "#151311", "#eeebe6"])
+        self.assertEqual([m[k]["bg-page"] for k in sorted(m)], ["#101013", "#f6f6f9", "#151311", "#eeebe6"])
         self.assertEqual(m["ember-dark"]["r-panel"], "20px")
         self.assertNotIn("var(", json.dumps(m))
 
@@ -114,6 +114,24 @@ class Css(unittest.TestCase):
         for sel in re.findall(r"([^{}]+)\{[^{}]*\}", s):
             for one in re.split(r",(?![^(]*\))", sel):
                 self.assertTrue(one.strip().startswith('[data-design="ember"]'), one.strip())
+
+    def test_classic_rules_need_the_choice_of_classic_and_add_no_weight(self):
+        """hn-classic.css may not reach Ember or a page without data-design (HADS 1.0.0), and what a product wrote on top must still win."""
+        s = re.sub(r"@media[^{]*\{", "", nocomment((ROOT / "src/css/hn-classic.css").read_text()))
+        found = [one.strip() for sel in re.findall(r"([^{}]+)\{[^{}]*\}", s) for one in re.split(r",(?![^(]*\))", sel)]
+        self.assertGreater(len(found), 40)
+        for one in found:
+            self.assertRegex(one, r'^:where\(\[data-design="classic"\](?: \[data-hn-shell\])?\) ')
+            self.assertNotIn('data-design', one.split(")", 1)[1], one)
+        frame = r"\.hn-(?:frame|topbar|statusbar|main|target|side|brand|wordmark|server-card|menu-btn|crumb|nav|nav-label|nsec|rail|avatar|pills)(?![a-z-])"
+        self.assertEqual([one for one in found if re.search(frame, one) and "data-hn-shell" not in one], [])
+
+    def test_type_steps_are_whole_pixels_and_few(self):
+        m = json.loads((ROOT / "dist/tokens.json").read_text())["modes"]
+        for mode, t in m.items():
+            steps = {t[k] for k in ("fs-2xs", "fs-xs", "fs-sm", "fs-md", "fs-lg", "fs-xl", "fs-2xl")}
+            self.assertLessEqual(len(steps), 6, mode)
+            self.assertTrue(all(re.fullmatch(r"\d+px", v) and int(v[:-2]) >= 12 for v in steps), (mode, steps))
 
     def test_frame_classes_of_ember_are_scoped_to_the_frame(self):
         s = re.sub(r"@media[^{]*\{", "", nocomment((ROOT / "src/css/hn-ember.css").read_text()))

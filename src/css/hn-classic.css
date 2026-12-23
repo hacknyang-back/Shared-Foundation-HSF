@@ -1,0 +1,71 @@
+/* HackNyang Shared Foundation — Classic, polished (1.2.0). The HADS rules (hn-components.css) stay as they are for pages without data-design; this
+   file refines them where Classic was chosen. :where() keeps the weight of the original rule, so what a product wrote on top still wins.
+   Three ideas: one box per subject (no filled head inside a bordered card), one accent per screen, and quiet when all is well.
+   Type steps: 12 caption, 13 secondary, 14 text, 16 card title, 24 page title, 30 number. Weights: 500 control, 600 label, 700 title and number. */
+
+/* ── frame ───────────────────────────────────────────────────────────── */
+:where([data-design="classic"] [data-hn-shell]) .hn-side { gap: 12px; }
+:where([data-design="classic"] [data-hn-shell]) .hn-wordmark { font-weight: 700; }
+:where([data-design="classic"] [data-hn-shell]) .hn-nav-label { padding: 18px 10px 6px; font-weight: 600; }
+:where([data-design="classic"] [data-hn-shell]) .hn-nav a { padding: 0 10px; font-weight: 500; }
+:where([data-design="classic"] [data-hn-shell]) .hn-nav a[aria-current="page"] { background: var(--hn-bg-surface); font-weight: 600; box-shadow: var(--hn-shadow-1), 0 0 0 1px var(--hn-line); }
+:where([data-design="classic"] [data-hn-shell]) .hn-topbar { border-bottom-color: var(--hn-line-soft); }
+:where([data-design="classic"] [data-hn-shell]) .hn-statusbar { border-top-color: var(--hn-line-soft); }
+:where([data-design="classic"] [data-hn-shell]) .hn-topbar .hn-btn { font-size: 13px; }
+
+/* ── page head ───────────────────────────────────────────────────────── */
+:where([data-design="classic"]) .hn-page-head { margin: 4px 0 20px; align-items: center; }
+:where([data-design="classic"]) .hn-lead { font-size: 14px; }
+:where([data-design="classic"]) .hn-hero { padding: 20px 24px; }
+
+/* ── controls ────────────────────────────────────────────────────────── */
+:where([data-design="classic"]) .hn-btn { padding: 0 14px; font-size: 14px; font-weight: 500; }
+:where([data-design="classic"]) .hn-btn.sm { padding: 0 11px; font-size: 13px; } :where([data-design="classic"]) .hn-btn.icon { padding: 0; }
+:where([data-design="classic"]) .hn-btn.primary { font-weight: 600; }
+:where([data-design="classic"]) .hn-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+:where([data-design="classic"]) .hn-btn.ghost:hover { border-color: transparent; }
+:where([data-design="classic"]) .hn-seg { padding: 3px; border-color: transparent; background: var(--hn-bg-muted); }
+:where([data-design="classic"]) .hn-seg button { font-size: 13px; font-weight: 500; } :where([data-design="classic"]) .hn-seg button[aria-pressed="true"] { font-weight: 600; }
+:where([data-design="classic"]) .hn-input { height: var(--hn-h-control); font-size: 14px; } :where([data-design="classic"]) .hn-input:hover { border-color: var(--hn-text-3); }
+:where([data-design="classic"]) .hn-input:where(textarea, select[multiple]) { height: auto; }
+
+/* ── cards: the title belongs to the card, not to a grey strip ───────── */
+:where([data-design="classic"]) .hn-panel-head { min-height: 0; padding: 18px 20px 12px; background: none; border-bottom: 0; }
+:where([data-design="classic"]) .hn-panel-head :is(h2, h3) { font-weight: 600; letter-spacing: -.015em; }
+:where([data-design="classic"]) .hn-panel-body { padding: 4px 20px 20px; }
+:where([data-design="classic"]) .hn-panel > .hn-panel-body:first-child { padding-top: 20px; }
+:where([data-design="classic"]) .hn-row { padding: 12px 20px; }
+
+/* ── table: lines between rows only, the head is a caption ───────────── */
+:where([data-design="classic"]) .hn-table th { padding: 10px 20px; background: var(--hn-bg-panel); color: var(--hn-text-3); font-weight: 500; }
+:where([data-design="classic"]) .hn-table td { padding: 11px 20px; }
+:where([data-design="classic"]) .hn-table tbody tr:last-child td { border-bottom: 0; }
+:where([data-design="classic"]) .hn-table-foot { padding: 10px 20px; background: none; border-top-color: var(--hn-line-soft); }
+@media (max-width: 860px) { :where([data-design="classic"]) .hn-table.stack td { padding: 3px 16px; } }
+
+/* ── state marks: a tint and a word, no outline; a source chip keeps its outline (dashed = configured, solid = observed) ── */
+:where([data-design="classic"]) .hn-badge { border-color: transparent; background: var(--hn-bg-muted); }
+:where([data-design="classic"]) .hn-badge.ok { background: var(--hn-ok-soft); } :where([data-design="classic"]) .hn-badge.warn { background: var(--hn-warn-soft); } :where([data-design="classic"]) .hn-badge.err { background: var(--hn-err-soft); }
+:where([data-design="classic"]) .hn-chip { border-color: transparent; background: var(--hn-bg-muted); }
+:where([data-design="classic"]) .hn-fresh:is([data-state="live"], [data-state="loading"]) { border-color: transparent; }
+
+/* ── numbers: one card, lanes divided by a line ──────────────────────── */
+:where([data-design="classic"]) .hn-metrics { gap: 0; background: var(--hn-bg-panel); border: 1px solid var(--hn-line); border-radius: var(--hn-r-panel); box-shadow: var(--hn-shadow-1); overflow: hidden; }
+:where([data-design="classic"]) .hn-metric.hn-m { min-height: 136px; padding: 18px 20px; align-content: space-between; border: 0; border-radius: 0; background: none; box-shadow: 1px 0 0 var(--hn-line-soft), 0 1px 0 var(--hn-line-soft); }
+:where([data-design="classic"]) a.hn-metric.hn-m:hover { background: var(--hn-bg-hover); } :where([data-design="classic"]) a.hn-metric.hn-m:focus-visible { outline-offset: -3px; }
+:where([data-design="classic"]) .hn-metric .label { font-size: 14px; font-weight: 500; }
+:where([data-design="classic"]) .hn-metric .state { font-size: 13px; } :where([data-design="classic"]) .hn-metric .state b { font-weight: 600; }
+:where([data-design="classic"]) .hn-metric > .foot { font-size: 13px; }
+:where([data-design="classic"]) .hn-m[data-kind="value"] { grid-template-columns: minmax(0, 1fr); } :where([data-design="classic"]) .hn-m .hn-m-num { font-weight: 700; letter-spacing: -.03em; } :where([data-design="classic"]) .hn-m .hn-m-num.long { white-space: normal; font-size: 24px; }
+
+/* ── verdict: the sentence leads; only what needs a look has a colour ── */
+:where([data-design="classic"]) .hn-verdict { padding: 20px; }
+:where([data-design="classic"]) .hn-verdict h2 { margin-bottom: 14px; font-size: 20px; font-weight: 700; }
+:where([data-design="classic"]) .hn-checks { gap: 2px; }
+:where([data-design="classic"]) .hn-check { min-height: 38px; margin: 0 -8px; padding: 6px 10px; background: none; font-size: 14px; } :where([data-design="classic"]) a.hn-check:hover { background: var(--hn-bg-hover); }
+:where([data-design="classic"]) .hn-check b { font-weight: 600; }
+:where([data-design="classic"]) .hn-check[data-state="warn"] { background: var(--hn-warn-soft); } :where([data-design="classic"]) .hn-check[data-state="crit"] { background: var(--hn-err-soft); }
+
+/* ── nothing here, not read, not allowed ─────────────────────────────── */
+:where([data-design="classic"]) .hn-block { padding: 48px 20px; }
+:where([data-design="classic"]) .hn-block > .hn-i { box-sizing: content-box; width: 20px; height: 20px; margin-bottom: 6px; padding: 12px; border-radius: 50%; background: var(--hn-bg-muted); }
