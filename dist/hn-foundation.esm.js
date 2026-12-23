@@ -29,7 +29,7 @@ const sheets = id => [...document.querySelectorAll('link[data-hn-skin]')].filter
 const drop = id => { if (!loading.has(id)) sheets(id).forEach(l => l.remove()); };
 const noted = l => { l.onload = l.onerror = e => { l.dataset.hnGot = e.type; }; return l; };
 const here = id => { const all = sheets(id); return all.length > 0 && all.every(l => l.dataset.hnGot === 'load'); };
-const arrives = l => (l.dataset.hnGot ? l.dataset.hnGot === 'load' : new Promise(done => { const late = setTimeout(done, 5000, false); for (const t of ['load', 'error']) l.addEventListener(t, () => { clearTimeout(late); done(t === 'load'); }, { once: true }); }));
+const arrives = l => (l.dataset.hnGot ? l.dataset.hnGot === 'load' : new Promise(done => { const late = setTimeout(() => setTimeout(done, 300, false), 4700); for (const t of ['load', 'error']) l.addEventListener(t, () => { clearTimeout(late); done(t === 'load'); }, { once: true }); }));
 function load(id) {
   if (loading.has(id)) return loading.get(id);
   let links = sheets(id);
@@ -73,7 +73,7 @@ function wire() {
   document.addEventListener('click', e => { if (e.target.closest?.('[data-hn-theme-toggle]')) toggleTheme(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintButtons, { once: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!THEMES.includes(read(look.themeKey))) apply(); });
-  window.addEventListener('storage', e => { if (e.key !== null && e.key !== look.themeKey && e.key !== look.designKey) return; if (e.key !== look.themeKey) { wanted = null; broken.clear(); } if (e.key !== look.designKey) apply(); else if (look.managed) apply(root().dataset.theme); });
+  window.addEventListener('storage', e => { if (e.key !== null && e.key !== look.themeKey && e.key !== look.designKey) return; if (e.key === null) memory.clear(); else memory.delete(e.key); if (e.key !== look.themeKey) { wanted = null; broken.clear(); } if (e.key !== look.designKey) apply(); else if (look.managed) apply(root().dataset.theme); });
   window.addEventListener('pageshow', e => { if (e.persisted) apply(); });
 }
 function initLook({ prefix, themeKey, designKey, designs, design, labels, skins } = {}) {

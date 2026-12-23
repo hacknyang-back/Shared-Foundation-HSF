@@ -113,6 +113,19 @@ def test_the_newest_choice_of_two_tabs_counts(product, page, url):
     other.close(); page.problems[:] = [x for x in page.problems if "404" not in x and "dense.css" not in x]
 
 
+def test_a_tab_whose_storage_was_full_follows_the_others_again(product, page, url):
+    p = product("classic"); other = p.context.new_page(); other.goto(f"{url}/examples/looks.html"); other.wait_for_selector(".hn-page h1")
+    p.evaluate("() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; HN.setDesign('ember'); HN.setTheme('dark'); Storage.prototype.setItem = set; }"); assert p.evaluate(STATE)["theme"] == "dark"
+    other.evaluate("HN.setTheme('dark'); HN.setTheme('light'); HN.setDesign('ember'); HN.setDesign('classic')")
+    p.wait_for_function("() => HN.getTheme() === 'light' && HN.getDesign() === 'classic' && document.documentElement.dataset.theme === 'light'", timeout=3000); other.close()
+
+
+def test_a_page_that_was_busy_too_long_still_gets_its_look(product, page):
+    """The time limit is for a file that does not come, not for a page that had no time to look."""
+    p = product("classic")
+    assert p.evaluate("() => { const said = HN.setDesign('dense'); const end = performance.now() + 5600; return new Promise(r => setTimeout(() => { while (performance.now() < end); said.then(r); }, 0)); }") is True and p.evaluate(STATE)["skin"] == "dense"
+
+
 def test_an_attribute_of_the_products_own_and_a_full_storage(product, page, url):
     page.goto(url + "/tests/harness.html"); page.evaluate("() => { document.documentElement.dataset.skin = 'blue'; HN.initLook({ prefix: 't' }); HN.setDesign('classic'); HN.toggleTheme(); }")
     assert page.evaluate("document.documentElement.dataset.skin") == "blue"          # since 1.3.0 the foundation uses this name too, for its own two values
@@ -263,6 +276,21 @@ def test_a_number_stays_in_its_cell(page, url, look, window):
     if look in OF:
         page.add_style_tag(url=f"{url}/dist/skins/{look}.css")
     assert page.evaluate(CELLS, [NUMBERS, look, OF.get(look, look), [292, 362] if window < 700 else [220, 280, 340, 460, 620, 900, 1300]]) == []
+
+
+@pytest.mark.parametrize("look", ["ember", *OF])
+def test_a_long_unit_does_not_take_the_place_of_the_number(page, url, look):
+    """A narrow card of a product's own grid: the unit goes below or stays small, the number stays large enough to read and neither leaves the card."""
+    page.goto(url + "/tests/harness.html"); page.add_style_tag(url=url + "/dist/hn-fonts.css")
+    if look in OF:
+        page.add_style_tag(url=f"{url}/dist/skins/{look}.css")
+    small = page.evaluate("""async ([look, base]) => { const d = document.documentElement.dataset, out = []; d.design = base; if (look !== base) d.skin = look; await document.fonts.load('800 38px "Pretendard Variable"', '가1');
+      for (let W = 150; W <= 330; W += 10) for (const [value, unit] of [[128, 'connections'], [42, 'sessions'], ['12.5K', 'queries/s'], [98.7, 'Mbps'], [12, 'packets/s'], [3, '개 항목'], ['정상', '']]) {
+        const m = HN.metrics([{ id: 'a', label: '이름', kind: 'value', unit }]), box = HN.h('div', m.el); box.style.width = W + 'px'; document.body.replaceChildren(box); m.set('a', { value, state: 'ok' });
+        const n = m.el.querySelector('.hn-m-num'), r = document.createRange(), size = parseFloat(getComputedStyle(n).fontSize), unitSize = unit ? parseFloat(getComputedStyle(n.querySelector('small')).fontSize) : 99; r.selectNodeContents(n);
+        if (size < (base === 'ember' && look === base ? 40 : 20) || unitSize < 11 || r.getBoundingClientRect().right > box.getBoundingClientRect().right) out.push([W, value + unit, size, unitSize]); }
+      return out; }""", [look, OF.get(look, look)])
+    assert small == []
 
 
 def test_what_a_number_needs_is_known_from_the_font(page, url):
