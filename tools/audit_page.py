@@ -2,10 +2,11 @@
 """Measure a page of a product: the four modes on five widths, script errors, names of controls, start-up, hidden tab, return to the tab, leaks.
 
   pip install playwright && playwright install chromium
-  python3 tools/audit_page.py URL [--prefix dac] [--routes '#/a,#/b'] [--state login.json] [--seconds 8] [--allow-hidden N] [--json]
+  python3 tools/audit_page.py URL [--prefix dac] [--routes '#/a,#/b'] [--state login.json] [--seconds 8] [--allow-hidden N] [--skins] [--json]
 
   --prefix   storage prefix given to initLook (keys <prefix>.design / <prefix>.theme)
   --routes   hash routes of the same page: each is checked, and the leak check walks through them (without them: no leak check)
+  --skins    also the looks with a file of their own (arena, dense), for a product that offers them (data-hn-skins)
   --state    Playwright storage state of a signed-in session. It holds a live session: keep it out of Git
 It only opens, switches and reads pages, so it is safe on a system that can be changed. The two buttons it presses belong to the foundation:
 the menu on narrow screens and the look picker. exit 1 when something failed."""
@@ -21,6 +22,7 @@ from playwright.sync_api import sync_playwright
 
 WIDTHS = [320, 390, 820, 1280, 1440]                    # 320 = 1280 at 400 % zoom (WCAG 1.4.10)
 MODES = [(d, t) for d in ("ember", "classic") for t in ("light", "dark")]
+SKINS = [(d, t) for d in ("arena", "dense") for t in ("light", "dark")]
 CHECK = """() => { const bad = [], W = innerWidth, said = e => (e.getAttribute('aria-labelledby') || '').split(/\\s+/).map(i => document.getElementById(i)?.textContent || '').join(' ').trim(), name = e => (e.getAttribute('aria-label') || said(e) || e.labels?.[0]?.textContent || e.textContent || e.title || e.placeholder || (/^(submit|button|reset)$/.test(e.type) && e.value) || '').trim();
   if (document.documentElement.scrollWidth > W) bad.push(`page is ${document.documentElement.scrollWidth}px wide`);
   const m = document.querySelector('main'); if (!m) bad.push('no <main>'); else if (m.scrollWidth > m.clientWidth + 1) bad.push(`<main> scrolls sideways (${m.scrollWidth} > ${m.clientWidth})`);
@@ -36,7 +38,7 @@ FIRST = """() => { const n = performance.getEntriesByType('navigation')[0], r = 
 START = "() => { const n = performance.getEntriesByType('navigation')[0], f = performance.getEntriesByName('first-contentful-paint')[0], o = { dcl: n.domContentLoadedEventEnd, fcp: f ? f.startTime : null }; for (const e of performance.getEntriesByType('mark')) if (e.name.startsWith('hn:')) o[e.name.slice(3)] = e.startTime; return o; }"
 
 
-def audit(browser, url: str, prefix: str = "hn", routes: list[str] | None = None, state: str | None = None, seconds: int = 8, allow_hidden: int = 0) -> dict:
+def audit(browser, url: str, prefix: str = "hn", routes: list[str] | None = None, state: str | None = None, seconds: int = 8, allow_hidden: int = 0, skins: bool = False) -> dict:
     routes, failed, report = routes or [""], [], {}
 
     def settle(p):
@@ -62,7 +64,7 @@ def audit(browser, url: str, prefix: str = "hn", routes: list[str] | None = None
         p.on("console", lambda m: m.type == "error" and failed.append(f"console: {m.text}"))
         return ctx, p
 
-    for design, theme in MODES:
+    for design, theme in MODES + (SKINS if skins else []):
         for width in WIDTHS:
             ctx, p = open_page(design, theme, width)
             for r in routes:
@@ -72,7 +74,7 @@ def audit(browser, url: str, prefix: str = "hn", routes: list[str] | None = None
                 else:
                     p.evaluate("r => { location.hash = r; }", r)
                 settle(p)
-                got = p.evaluate("[document.documentElement.dataset.design, document.documentElement.dataset.theme]")
+                got = p.evaluate("[document.documentElement.dataset.skin || document.documentElement.dataset.design, document.documentElement.dataset.theme]")
                 if got != [design, theme]:
                     failed.append(f"{design}-{theme}: the page shows {got} (is --prefix right?)")
                 failed += [f"{design}-{theme} {width}px {r}: {x}" for x in p.evaluate(CHECK)]
@@ -159,11 +161,12 @@ def main() -> int:
     a.add_argument("--state")
     a.add_argument("--seconds", type=int, default=8)
     a.add_argument("--allow-hidden", type=int, default=0)
+    a.add_argument("--skins", action="store_true")
     a.add_argument("--json", action="store_true")
     o = a.parse_args()
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        r = audit(b, o.url, o.prefix, [x for x in o.routes.split(",") if x] or None, o.state, o.seconds, o.allow_hidden)
+        r = audit(b, o.url, o.prefix, [x for x in o.routes.split(",") if x] or None, o.state, o.seconds, o.allow_hidden, o.skins)
         b.close()
     if o.json:
         print(json.dumps(r, ensure_ascii=False, indent=1))

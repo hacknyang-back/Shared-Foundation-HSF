@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calculate the contrast of all four modes, with the neutral brand or with the brand file of a product.
+"""Calculate the contrast of all four modes and of the looks, with the neutral brand or with the brand file of a product.
 
   python3 tools/check_contrast.py [brands/product.css] [--table]      exit 1 on any failure
 
@@ -54,7 +54,7 @@ def brand_tokens(path: Path, theme: str) -> tuple[dict[str, str], list[str]]:
 
 def check(brand: Path | None = None) -> tuple[list[str], list[str]]:
     bad, out = [], []
-    for design, theme in build.MODES:
+    for design, theme in build.MODES + [(s, t) for s in build.SKINS for t in ("light", "dark")]:
         t = build.tokens(theme, design)
         if brand:
             own, wrong = brand_tokens(brand, theme)
@@ -84,5 +84,5 @@ if __name__ == "__main__":
     problems, table = check(Path(files[0]) if files else None)
     if "--table" in sys.argv:
         print("\n".join(table))
-    print("\n".join("FAIL " + p for p in problems) or "contrast OK in all four modes" + (f" with {files[0]}" if files else ""))
+    print("\n".join("FAIL " + p for p in problems) or "contrast OK in all four modes and in the looks" + (f" with {files[0]}" if files else ""))
     sys.exit(bool(problems))

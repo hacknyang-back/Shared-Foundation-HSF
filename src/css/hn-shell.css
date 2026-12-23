@@ -64,7 +64,7 @@
 .hn-shell[data-hn-shell][data-immersive="true"][data-immersive] .hn-frame { margin: 0; border: 0; border-radius: 0; grid-template-rows: minmax(0, 1fr); }
 .hn-shell[data-hn-shell][data-immersive="true"][data-immersive] .hn-main { padding: 0; }
 
-/* ── look picker: two layouts and the brightness, stays open to compare ─ */
+/* ── look picker: the offered looks and the brightness, stays open to compare ─ */
 .hn-pop { position: fixed; z-index: 80; width: min(340px, calc(100vw - 16px)); padding: 14px; border-radius: 18px; background: var(--hn-bg-surface); border: 1px solid var(--hn-line); box-shadow: var(--hn-shadow-3); color: var(--hn-text); overflow-y: auto; }
 .hn-pop-h { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; font-size: 15px; }
 .hn-look { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 13px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -74,6 +74,8 @@
 .hn-thumb i { position: absolute; border-radius: 3px; background: var(--hn-bg-panel); }
 .hn-thumb.ember i:nth-child(1) { left: 5px; top: 5px; bottom: 5px; width: 8px; border-radius: 5px; background: var(--hn-rail); } .hn-thumb.ember i:nth-child(2) { left: 18px; right: 24px; top: 5px; bottom: 5px; } .hn-thumb.ember i:nth-child(3) { right: 5px; width: 15px; top: 5px; bottom: 5px; }
 .hn-thumb.classic i:nth-child(1) { inset: 0 auto 0 0; width: 20px; border-radius: 0; background: var(--hn-line-strong); } .hn-thumb.classic i:nth-child(2) { left: 25px; right: 5px; top: 5px; height: 10px; } .hn-thumb.classic i:nth-child(3) { left: 25px; right: 5px; top: 19px; bottom: 5px; }
+.hn-thumb.arena { background: var(--hn-slab); } .hn-thumb:is(.arena, .dense) i { inset: 5px 28px 18px 5px; border-radius: 0; } .hn-thumb.arena i { background: var(--hn-slab-2); } .hn-thumb.arena i:nth-child(2) { inset: 0 45px 14px 24px; background: var(--hn-slab-text); } .hn-thumb.arena i:nth-child(3) { inset: 36px 5px 5px; }
+.hn-thumb.dense i:nth-child(1) { inset: 0 51px 0 0; background: var(--hn-slab); } .hn-thumb.dense i:nth-child(2) { inset: 0 0 25px 24px; } .hn-thumb.dense i:nth-child(3) { inset: 24px 0 0 24px; } .hn-pop-n { margin: 0; color: var(--hn-err); font-size: 13px; } .hn-pop-n:not(:empty) { margin: 8px 2px; }
 .hn-pop-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 2px 0; font-weight: 600; }
 
 /* HADS shortens transitions to .01ms for reduced motion; with the initial `transition-property: all` that animates EVERY property, and an element

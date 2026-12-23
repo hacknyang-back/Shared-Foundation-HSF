@@ -4,7 +4,7 @@ import { App, PREFIX } from './App';
 import { HN } from './hn-react';
 import { source } from './source';
 
-HN.initLook({ prefix: PREFIX });          // hn-boot.js in <head> already set the attributes; from here on changes are followed
+HN.initLook({ prefix: PREFIX, skins: '../../dist/skins/{}.css' });          // hn-boot.js in <head> already set the attributes; from here on changes are followed
 const root = createRoot(document.getElementById('root')!);
 const show = () => root.render(<StrictMode><App /></StrictMode>);
 show();

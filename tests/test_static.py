@@ -16,7 +16,7 @@ import check_contrast  # noqa: E402
 
 HADS = ROOT / "tests/fixtures/hads-1.0.0"
 SHIPPED = [p for d in ("src", "dist") for p in (ROOT / d).rglob("*") if p.is_file()]
-BUDGET = {"hn-foundation.css": (68_500, 12_100), "hn-foundation.js": (49_500, 17_000), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_000, 600)}      # raw, gzip -9
+BUDGET = {"hn-foundation.css": (69_800, 12_500), "hn-foundation.js": (53_800, 18_700), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_600, 880), "skins/arena.css": (9_000, 2_600), "skins/dense.css": (5_700, 1_850)}      # raw, gzip -9
 
 
 def nocomment(s: str) -> str:
@@ -111,6 +111,14 @@ class Neutral(unittest.TestCase):
                 self.assertNotIn("orbit", p.read_text().lower(), p.name)
                 self.assertLessEqual(set(re.findall(r'data-design="(\w+)"', p.read_text())), {"ember", "classic"}, p.name)
 
+    def test_the_looks_with_a_file_of_their_own_are_the_same_everywhere(self):
+        """The list stands in four places, because hn-boot.js runs before anything else and the tools have no browser."""
+        look, boot = (ROOT / "src/js/hn-look.js").read_text(), (ROOT / "src/js/hn-boot.js").read_text()
+        want = ", ".join(f"{k}: '{v}'" for k, v in build.SKINS.items())
+        self.assertIn(f"SKINS = Object.freeze({{ {want} }})", look)
+        self.assertIn(f"skins = {{ {want} }}", boot)
+        self.assertEqual(sorted(p.stem for p in (ROOT / "src/css/skins").glob("*.css")), sorted(build.SKINS))
+
 
 class Css(unittest.TestCase):
     def test_no_colour_literals_outside_tokens(self):
@@ -182,6 +190,67 @@ class Css(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 (Path(d) / "b.css").write_text(css)
                 self.assertIn(said, " ".join(check_contrast.check(Path(d) / "b.css")[0]), said)
+
+
+class Skins(unittest.TestCase):
+    """The looks that are a stylesheet of their own: they may reach a page only while the person chose them, and they belong to no product."""
+    @staticmethod
+    def rules(name):
+        """(selector at the top level, its whole block) with @media and @supports opened"""
+        s, out = nocomment((ROOT / f"src/css/skins/{name}.css").read_text()), []
+
+        def walk(s):
+            i = 0
+            while (a := s.find("{", i)) >= 0:
+                depth, j = 1, a + 1
+                while depth:
+                    depth += {"{": 1, "}": -1}.get(s[j], 0)
+                    j += 1
+                sel, block, i = s[i:a].strip(), s[a + 1:j - 1], j
+                walk(block) if sel.startswith("@") else out.append((sel, block))
+        walk(s)
+        return out
+
+    def test_every_rule_needs_the_choice(self):
+        for name in build.SKINS:
+            rules = self.rules(name)
+            self.assertGreater(len(rules), 4)
+            for sel, _ in rules:
+                self.assertTrue(sel.startswith(f':root[data-skin="{name}"]') and "," not in sel.split(" ")[0], sel)
+
+    def test_the_file_says_its_name_and_browsers_of_2023_read_all_of_it(self):
+        """js/hn-look.js finds --hn-skin and knows that the file came. A nested rule that starts with a tag name is dropped by the first browsers with nesting, with what follows."""
+        for name in build.SKINS:
+            self.assertIn(f"--hn-skin: {name};", self.rules(name)[0][1])
+            nested = [sel.strip() for _, block in self.rules(name) for sel in re.findall(r"(?:^|[;{}])\s*([^;{}]+?)\s*(?=\{)", block)]
+            self.assertGreater(len(nested), 20)
+            self.assertEqual([s for s in nested if re.match(r"[A-Za-z]", s)], [], name)
+
+    def test_values_have_the_common_prefix_are_defined_and_are_the_only_place_of_colours(self):
+        known = "".join(nocomment(p.read_text()) for p in (ROOT / "src/css").glob("*.css"))
+        for name in build.SKINS:
+            css = nocomment((ROOT / f"src/css/skins/{name}.css").read_text())
+            self.assertEqual([v for v in re.findall(r"(?<![\w-])(--[\w-]+)", css) if not v.startswith("--hn-")], [], name)
+            self.assertEqual(set(re.findall(r"var\((--hn-[\w-]+)", css)) - set(re.findall(r"(--hn-[\w-]+)\s*:", known + css)), set(), name)
+            self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", re.sub(r"--hn-[\w-]+\s*:[^;}]*", "", css)), [], name)
+
+    def test_the_brand_stays_the_products_and_a_state_means_the_same(self):
+        for name in build.SKINS:
+            for sel, block in self.rules(name):
+                for k, v in re.findall(r"(--hn-(?:brand|primary|on-primary)[\w-]*)\s*:\s*([^;}]+)", block):
+                    self.assertTrue(k == "--hn-brand-soft" or v.startswith("var(--hn-frame-brand"), (name, k, v))
+                own = re.sub(r"[^;{}]*\{[^{}]*\}", "", block)          # what stands in the block itself: values for the whole page
+                self.assertEqual(re.findall(r"--hn-(?:ok|warn|err|info|perm|brand)(?:-\w+)?\s*:", own), [], (name, sel))
+            derived = re.findall(r"--hn-(?:frame-brand|rail-on)\s*:\s*(oklch\([^;}]*)", nocomment((ROOT / f"src/css/skins/{name}.css").read_text()))
+            self.assertTrue(derived and all(v.startswith("oklch(from var(--hn-brand)") for v in derived), name)
+
+    def test_values_win_wherever_the_file_stands(self):
+        """:root[data-skin] weighs as much as [data-design][data-theme]: what both set would depend on the order in <head>."""
+        both = {k for sel, block in re.findall(r"([^{}]+)\{([^{}]*)\}", nocomment((ROOT / "src/css/hn-tokens-modes.css").read_text())) if sel.count("[") > 1 for k in re.findall(r"(--hn-[\w-]+)\s*:", block)}
+        for name in build.SKINS:
+            for sel, block in self.rules(name):
+                if sel == f':root[data-skin="{name}"]':
+                    self.assertEqual(both & set(re.findall(r"(--hn-[\w-]+)\s*:", re.sub(r"[^;{}]*\{[^{}]*\}", "", block))), set(), name)
 
 
 class Hads(unittest.TestCase):

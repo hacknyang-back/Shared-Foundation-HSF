@@ -44,7 +44,7 @@ React 는 [INTEGRATION.md](INTEGRATION.md#3-나-react) 와 `examples/reference-r
 
 ## 모드
 
-첫 그리기 전에 저장된 모드를 적용하는 것은 `dist/hn-boot.js`(0.9 KB)이고, 그 뒤의 변경을 따라가는 것은 `<script … data-hn-auto data-hn-prefix="dac">` 또는 `HN.initLook({ … })` 다. 둘에 같은 값을 준다.
+첫 그리기 전에 저장된 모드를 적용하는 것은 `dist/hn-boot.js`(1.5 KB)이고, 그 뒤의 변경을 따라가는 것은 `<script … data-hn-auto data-hn-prefix="dac">` 또는 `HN.initLook({ … })` 다. 둘에 같은 값을 준다.
 `hn-boot.js` 없이 `hn-foundation.js` 를 `<head>` 에 두는 1.0.0 의 방식도 같다. 결과는 같다. 서버가 본문을 그리는 제품에서만 첫 그리기가 늦다([측정](PERFORMANCE.md#첫-화면)).
 
 | 옵션 | `data-` 속성 | |
@@ -52,9 +52,30 @@ React 는 [INTEGRATION.md](INTEGRATION.md#3-나-react) 와 `examples/reference-r
 | `prefix` | `data-hn-prefix` | 키 `<prefix>.design`, `<prefix>.theme`. 여러 제품이 같은 주소(origin)에 있으면 반드시 다르게 |
 | `themeKey` `designKey` | `data-hn-theme-key` `data-hn-design-key` | 이미 쓰던 키를 이어 쓸 때 |
 | `design` | `data-hn-design` | 고른 적 없는 브라우저의 레이아웃 (기본 ember) |
-| `designs` | `data-hn-designs` | 이 제품이 제공하는 레이아웃. 한 개면 밝기만 고른다 |
+| `designs` | `data-hn-designs` | 이 제품이 제공하는 디자인. 한 개면 밝기만 고른다 |
+| `skins` | `data-hn-skins` | 얹는 디자인의 파일이 있는 주소. 적으면 [아레나와 한 화면](#디자인)이 더해진다 |
 
-`HN.setDesign` `setTheme` `toggleTheme` `getDesign` `getTheme` `HN.getThemeChoice`. `setTheme('system')` 은 고른 밝기를 잊고 OS 를 따른다. 바뀌면 `window` 에 `hn:design`, `hn:theme` 이벤트. 캔버스 차트는 `hn:theme` 에서 다시 그린다.
+`HN.setDesign` `setTheme` `toggleTheme` `getDesign` `getTheme` `HN.getDesigns` `HN.getLayout` `HN.getThemeChoice`. `setTheme('system')` 은 고른 밝기를 잊고 OS 를 따른다. 바뀌면 `window` 에 `hn:design`, `hn:theme` 이벤트. 캔버스 차트는 `hn:theme` 에서 다시 그린다.
+
+### 디자인
+
+기본은 Ember 와 클래식 둘이다. 두 태그에 같은 속성을 적으면 "화면 모드" 에 아레나와 한 화면이 더해진다.
+
+```html
+<script src="/static/hn/dist/hn-boot.js" data-hn-prefix="dac" data-hn-skins="/static/hn/dist/skins/{}.css"></script>
+…
+<script src="/static/hn/dist/hn-foundation.js" data-hn-auto data-hn-prefix="dac" data-hn-skins="/static/hn/dist/skins/{}.css"></script>
+```
+
+- `{}` 자리에 `arena` 나 `dense` 가 들어간다. 번들러를 쓰는 제품은 `HN.initLook({ prefix: 'dac', skins: '/static/hn/dist/skins/{}.css' })`. 파일은 번들에 넣지 말고 주소로 둔다.
+- 고른 디자인의 파일만 받고, 다른 것을 고르면 지운다. 고르지 않은 사람은 아무것도 받지 않는다. 다음에 열 때는 첫 그리기가 그 파일을 기다리므로 다른 디자인이 비치지 않는다(`blocking="render"` 를 모르는 브라우저에서는 잠깐 바탕 레이아웃이 보일 수 있다).
+- 파일을 받지 못하면 쓰던 디자인이 그대로 남고, 화면 모드 창에 까닭이 나온다. 저장된 선택도 바뀌지 않는다. 404 와 끊긴 연결뿐 아니라, 없는 주소에 첫 화면을 돌려주는 서버(SPA)의 답과 5초가 넘게 오지 않는 파일도 받지 못한 것으로 본다. 새 디자인을 골라 둔 사람이 화면을 열 때 그 파일의 답이 없으면 첫 그리기도 5초까지 늦어진다. 그러니 공통 파일과 같은 서버에 둔다.
+- 일부만 제공하려면 `designs` 에 이름을 적는다: `data-hn-designs="ember,classic,dense"`.
+- **제품의 CSS 가 필요한 곳**: 메뉴, 상단 바, 표, 단추, 지표, 판정은 공통 파일만으로 된다. 제품이 직접 그린 대시보드의 배치는 제품이 `:root[data-skin="arena"]` 로 시작하는 규칙으로 맞춘다. 따로 받게 하려면 주소를 공백으로 나누어 둘 적는다: `data-hn-skins="/static/hn/dist/skins/{}.css /static/skins/{}.css"`. 그때는 두 디자인 모두 제품의 파일이 있어야 한다. 하나라도 없으면 그 디자인은 받지 못한 것으로 본다. 더할 규칙이 없는 디자인은 빈 파일이나 주석뿐인 파일이면 된다.
+- `await HN.setDesign('arena')` 는 파일이 도착해 바뀌면 `true`, 받지 못하면 `false`. Ember 와 클래식은 전처럼 부른 순간 바뀐다.
+- `HN.getDesign()` 은 고른 디자인(`arena`), `HN.getLayout()` 은 그 아래 레이아웃(`ember`). 레일인지 이름이 보이는 메뉴인지로 갈라야 하면 `getLayout()` 을 쓴다. `HN.SKINS` 가 둘의 짝이다.
+- CSS 중첩을 모르는 옛 브라우저(2023년 이전)에서는 색만 바뀌고 배치는 바탕 레이아웃 그대로다.
+- `<html data-skin>` 을 이미 다른 뜻으로 쓰던 제품: `arena` 와 `dense` 가 아닌 값은 건드리지 않는다. 다만 새 디자인을 켜면 이 속성을 공통 틀이 쓴다.
 
 ## 상태 표현 ([규칙](STABILITY.md))
 

@@ -36,7 +36,7 @@ const pages = {
     box.append(h('header.hn-hero', h('img.hn-mascot', { src: 'brands/sample-a.svg', alt: '', width: 64, height: 64 }), h('div', h('div.ex-row', fresh.el), h('h1', 'node-01'), h('div.meta', h('span', '예제 데이터'), h('span', '2초 간격'))), h('div.ex-row', broken)),
       h('p.ex-note', '이 화면의 숫자는 모두 지어낸 예제 값입니다. “연결 끊기”를 누르면 6초 뒤 “갱신 안 됨”으로 바뀌는 것을 볼 수 있습니다.'),
       h('div.hn-bento', h('div.s8', m.el), h('div.s4.wide', v.el),
-        h('section.hn-panel.hn-slab.s8', h('div.hn-panel-head', h('h3', '실시간 부하'), h('div.meta.ex-legend', h('span', h('i', { style: 'background:var(--hn-chart-1)' }), 'CPU'), h('span', h('i', { style: 'background:var(--hn-chart-2)' }), '메모리'))), h('div.hn-panel-body', svg)),
+        h('section.hn-panel.hn-slab.s8', h('div.hn-panel-head', h('h3', '실시간 부하'), h('div.meta.ex-legend', h('span', h('i.a'), 'CPU'), h('span', h('i.b'), '메모리'))), h('div.hn-panel-body', svg)),
         h('section.hn-panel.s4.wide', h('div.hn-panel-head', h('h3', '주요 구성 요소')), ...['수집기', '저장소', '알림'].map((n, i) => h('div.hn-row', h('span.hn-dot', { class: i === 2 ? '' : 'ok' }), h('div.grow', h('b', n), h('small', i === 2 ? '사용 안 함' : '동작 중')))))));
     async function read() {
       try {
@@ -65,7 +65,7 @@ const pages = {
   },
   console(box) {
     box.append(h('header.hn-page-head', h('div', h('h1.hn-h1', '콘솔'), h('p.hn-lead', '화면 전체를 쓰는 작업. 메뉴와 상단 바가 사라져도 본문은 다시 만들어지지 않습니다.'))),
-      h('div.hn-panel', h('div.hn-panel-body', h('textarea.hn-input', { 'data-hn-keys': 'own', 'aria-label': '메모', style: 'width:100%;height:160px;padding:10px' }), h('button.hn-btn', { type: 'button', onclick: () => shell.setImmersive(shell.el.dataset.immersive !== 'true') }, '전체 화면 켜기/끄기'))));
+      h('div.hn-panel', h('div.hn-panel-body', h('textarea.hn-input.ex-memo', { 'data-hn-keys': 'own', 'aria-label': '메모' }), h('button.hn-btn', { type: 'button', onclick: () => shell.setImmersive(shell.el.dataset.immersive !== 'true') }, '전체 화면 켜기/끄기'))));
   },
 };
 const plain = item => box => { box.append(h('header.hn-page-head', h('div', h('h1.hn-h1', item.label), h('p.hn-lead', '제품이 만드는 화면 자리입니다.'))), h('div.hn-panel', h('div.hn-table-wrap', h('table.hn-table', h('thead', h('tr', h('th', '이름'), h('th', '상태'), h('th.num', '값'))), h('tbody', Array.from({ length: 12 }, (_, i) => h('tr', h('td', `${item.label}-${String(i + 1).padStart(2, '0')}`), h('td', h('span.hn-badge.ok', '정상')), h('td.num', (i + 1) * 12)))))), h('div.hn-table-foot', '12개 · 예제 데이터'))); };
