@@ -488,4 +488,7 @@ def test_examples_open_as_files(pw, engine):
         p.evaluate(f"HN.setDesign('{d}'); HN.setTheme('{t}')")
         assert p.locator(".hn-side").bounding_box()["width"] == (64 if d == "ember" else 236)
     assert p.evaluate("[...document.fonts].filter(f => f.status === 'loaded').length") >= 1
+    p.goto(EX + "/looks.html"); p.wait_for_selector(".hn-metrics")
+    for d in ("arena", "dense", "ember", "classic"):
+        assert p.evaluate("async d => [await HN.setDesign(d), HN.getDesign(), document.querySelectorAll('link[data-hn-skin]').length, document.documentElement.scrollWidth <= innerWidth]", d) == [True, d, int(d in ("arena", "dense")), True]
     b.close(); assert p.problems == []
