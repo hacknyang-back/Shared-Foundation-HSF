@@ -45,9 +45,10 @@ def test_each_mode_is_its_own_layout(page, design, theme):
     assert page.locator(".hn-brand img").is_visible() and page.locator(".hn-brand img").get_attribute("alt")
 
 
-def test_picker_offers_exactly_four_modes_and_keeps_the_choice(page):
+def test_picker_offers_exactly_four_modes_and_keeps_the_choice(page, url):
+    """Over HTTP, as a product is served. From file:// Chromium itself sometimes forgets what was stored before the first reload (docs/VERIFICATION.md, 1.3.0)."""
     stored(page, "sample-a", theme="light")
-    page.goto(EX + "/product-a.html")
+    page.goto(url + "/examples/product-a.html")
     page.click("button[aria-haspopup=dialog]")
     assert page.eval_on_selector_all(".hn-pop [data-look]", "a => a.map(x => x.dataset.look)") == ["ember", "classic", "light", "dark"]
     page.click("[data-look=classic]"); page.click("[data-look=dark]")
@@ -415,8 +416,10 @@ def test_startup_report(page):
 
 
 # ───────────────────────────── fits other products
-def test_hads_pages_look_the_same_with_the_new_files(chromium):
-    """HADS 1.0.0 pages, unchanged, once with their own files and once with ours: the same picture, the same theme switch, no Ember."""
+def test_hads_pages_look_the_same_with_the_new_files(pw):
+    """HADS 1.0.0 pages, unchanged, once with their own files and once with ours: the same picture, the same theme switch, no Ember.
+    A browser that draws every tile whole: drawing over a part of one left round edges 2/255 apart, now and then, also between two runs of the original files."""
+    chromium = pw.chromium.launch(args=["--disable-partial-raster"])
     fx = ROOT / "tests/fixtures/hads-1.0.0"
     new = {"hn-tokens.css": "dist/hn-foundation.css", "hn-components.css": "src/css/brands/_template.css", "hn-gauge.css": "src/css/hn-gauge.css", "hn-theme.js": "dist/hn-foundation.js"}
     shots = {}
@@ -440,7 +443,7 @@ def test_hads_pages_look_the_same_with_the_new_files(chromium):
     for name in ("dashboard", "files"):
         for theme in ("light", "dark"):
             assert shots["old", name, theme] == shots["new", name, theme], f"{name} {theme}"
-    assert shots["old", "dashboard", "light"] != shots["old", "dashboard", "dark"]
+    assert shots["old", "dashboard", "light"] != shots["old", "dashboard", "dark"]; chromium.close()
 
 
 def test_brand_changes_the_brand_and_nothing_else(page):

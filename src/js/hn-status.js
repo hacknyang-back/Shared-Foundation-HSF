@@ -76,6 +76,9 @@ export function result({ status, title, reason, observed, undo }) {
  *    usage = a share of a known total in %; its state comes from the one shared rule (75 / 90, or the product's thresholds)
  *    value = a count or rate; no percentage is invented, the product passes the state (or none)
  *  set(id, { value, judge, state, note, foot })   judge: the value to judge by, e.g. the 30 s average, while `value` is shown */
+// Width of a text in em as Ember writes it: Pretendard with tabular digits, .055em closer together. Rather a little too wide than too narrow.
+// Ember's numbers are as large as the row allows; what a cell needs is known from this without measuring the page.
+const ems = s => [...s].reduce((n, c) => n - .055 + (c > '\u2e7f' ? .87 : /\d/.test(c) ? .615 : /[ .,:;'|ijl]/.test(c) ? .26 : /[MWmw%—]/.test(c) ? .9 : .64), 0);
 export function metrics(defs) {
   const parts = new Map(), link = d => (unsafe(d.href) ? null : d.href);
   const el = h('div.hn-metrics', defs.map(d => {
@@ -97,9 +100,11 @@ export function metrics(defs) {
     const text = !has ? '—' : typeof value === 'number' ? (p.usage ? String(whole(value)) : value.toLocaleString(locale())) : String(value);
     const said = st && (has && st === 'unknown' ? L('pending') : stateWord(st)), sig = [text, value, st, said, note, foot].join('\n');
     if (p.sig === sig && typeof note !== 'object') return; p.sig = sig;
-    p.num.classList.toggle('long', text.length > 5);
+    const long = text.length > 5, unit = has ? (p.usage ? '%' : p.d.unit || '') : '';          // a long one may break between words: its longest word counts
+    p.num.classList.toggle('long', long); p.card.toggleAttribute('data-long', long);
+    p.card.style.setProperty('--hn-num-em', Math.max(...(long ? text.split(' ') : [text]).map(ems)).toFixed(2)); p.card.style.setProperty('--hn-unit-em', ems(String(unit)).toFixed(2));
     if (st) p.card.dataset.state = st; else delete p.card.dataset.state;
-    p.num.replaceChildren(text, ...(has && (p.usage || p.d.unit) ? [h('small', p.usage ? '%' : p.d.unit)] : []));
+    p.num.replaceChildren(text, ...(unit ? [h('small', unit)] : []));
     p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', said)] : []), ...(note ? [h('small', note)] : []));
     p.foot.textContent = foot;
     if (p.usage) {

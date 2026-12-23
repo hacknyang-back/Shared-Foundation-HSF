@@ -2,6 +2,7 @@
 const WORDS = {
   menu: ['메뉴', 'Menu'], openMenu: ['메뉴 열기/닫기', 'Open or close the menu'], skip: ['본문으로 건너뛰기', 'Skip to content'], pages: ['{s} 화면', '{s} pages'],
   look: ['화면 모드', 'Appearance'], ember: ['Ember', 'Ember'], emberNote: ['아이콘 레일과 큰 숫자로 한눈에 보기', 'Icon rail and large numbers, state at a glance'], classic: ['클래식', 'Classic'], classicNote: ['이름이 보이는 메뉴로 작업하기', 'Labelled menu for working'],
+  arena: ['아레나', 'Arena'], arenaNote: ['게임 화면처럼 전황으로 보기', 'The state as a match in play'], dense: ['한 화면', 'One screen'], denseNote: ['스크롤을 줄여 한꺼번에 보기', 'Everything at once, little scrolling'], lookFailed: ['불러오지 못했습니다. 지금 모습을 그대로 둡니다.', 'Could not be loaded. The current look stays.'],
   brightness: ['밝기', 'Brightness'], light: ['라이트', 'Light'], dark: ['다크', 'Dark'], toDark: ['다크 모드로 전환', 'Switch to dark mode'], toLight: ['라이트 모드로 전환', 'Switch to light mode'], system: ['시스템', 'System'],
   close: ['닫기', 'Close'], search: ['검색', 'Search'], logout: ['로그아웃', 'Sign out'], target: ['현재 대상: {n}', 'Current target: {n}'],
   ok: ['정상', 'Normal'], warn: ['주의', 'Caution'], crit: ['위험', 'Critical'], unknown: ['데이터 없음', 'No data'], perm: ['권한 없음', 'No permission'], pending: ['판정 전', 'Not judged yet'],

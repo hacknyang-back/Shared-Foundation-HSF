@@ -1,5 +1,5 @@
 // Public names of HackNyang Shared Foundation. tools/build.py reads this list: dist/hn-foundation.js puts them on window.HN.
-export { DESIGNS, THEMES, RETIRED, getTheme, getThemeChoice, getDesign, getDesigns, initLook, setTheme, toggleTheme, setDesign, HNTheme } from './hn-look.js';
+export { DESIGNS, SKINS, THEMES, RETIRED, getTheme, getThemeChoice, getDesign, getDesigns, getLayout, initLook, setTheme, toggleTheme, setDesign, HNTheme } from './hn-look.js';
 export { THRESHOLDS, CPU_WINDOW, usageState, mean, sustained, gauge } from './hn-gauge.js';
 export { every, createShare, latest, scope, mark, startupReport } from './hn-runtime.js';
 export { L, setLabels } from './hn-labels.js';

@@ -74,8 +74,13 @@
 [data-design="ember"] .hn-m { flex: 1 1 180px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 [data-design="ember"] .hn-m .main { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; } [data-design="ember"] .hn-m .state { font-size: 13px; } [data-design="ember"] .hn-m .state small { display: none; }
 [data-design="ember"] .hn-m .hn-gauge { display: none; } [data-design="ember"] .hn-m .hn-track { display: block; }
-[data-design="ember"] .hn-m .hn-m-num { display: block; margin: auto 0 4px -4px; font-size: clamp(64px, 6vw, 92px); font-size: clamp(64px, 10cqi, 92px); line-height: .95; font-weight: 400; letter-spacing: -.055em; } [data-design="ember"] .hn-m .hn-m-num small { font-size: 26px; font-weight: 400; color: var(--hn-text-3); margin-left: 5px; }
-[data-design="ember"] .hn-m .hn-m-num.long { font-size: clamp(30px, 5cqi, 52px); line-height: 1.05; letter-spacing: -.04em; white-space: normal; word-break: keep-all; }      /* "128시간 5분" */
+[data-design="ember"] .hn-m .hn-m-num { display: block; margin: auto 0 4px -4px; font-size: clamp(64px, 6vw, 92px); line-height: .95; font-weight: 400; letter-spacing: -.055em; } [data-design="ember"] .hn-m .hn-m-num small { font-size: 26px; font-weight: 400; color: var(--hn-text-3); margin-left: 5px; }
+[data-design="ember"] .hn-m .hn-m-num.long { font-size: clamp(30px, 3vw, 52px); line-height: 1.05; letter-spacing: -.04em; white-space: normal; word-break: keep-all; }      /* "128시간 5분" */
+/* A number that needs more than its share of the row takes it, or a row of its own; one wider than the whole card is written smaller. The others keep their size and place. */
+@supports (width: 1cqi) {
+  [data-design="ember"] .hn-m { --hn-num-size: clamp(64px, 10cqi, 92px); --hn-num-px: min(var(--hn-num-size), (100cqi - var(--hn-unit-em) * 26px - 2px) / var(--hn-num-em)); min-width: min(100%, var(--hn-num-em) * var(--hn-num-px) + var(--hn-unit-em) * 26px + 2px); }
+  [data-design="ember"] .hn-m[data-long] { --hn-num-size: clamp(30px, 5cqi, 52px); } [data-design="ember"] .hn-m .hn-m-num { font-size: var(--hn-num-px); } [data-design="ember"] .hn-m .hn-m-num.long { font-size: var(--hn-num-px); }
+}
 @media (max-width: 700px) {
   [data-design="ember"] .hn-m { flex-basis: 100%; display: grid; grid-template-columns: minmax(104px, auto) minmax(0, 1fr); gap: 4px 14px; align-items: center; } [data-design="ember"] .hn-m .hn-m-num { grid-area: 1 / 1 / 4 / 2; margin: 0; font-size: 50px; } [data-design="ember"] .hn-m .hn-m-num.long { max-width: 46vw; font-size: 30px; } [data-design="ember"] .hn-m :is(.main, .hn-track, .foot) { grid-column: 2; }
 }

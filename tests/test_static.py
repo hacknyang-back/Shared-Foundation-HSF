@@ -16,7 +16,7 @@ import check_contrast  # noqa: E402
 
 HADS = ROOT / "tests/fixtures/hads-1.0.0"
 SHIPPED = [p for d in ("src", "dist") for p in (ROOT / d).rglob("*") if p.is_file()]
-BUDGET = {"hn-foundation.css": (68_500, 12_100), "hn-foundation.js": (49_500, 17_000), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_000, 600)}      # raw, gzip -9
+BUDGET = {"hn-foundation.css": (68_900, 12_300), "hn-foundation.js": (52_500, 18_100), "hn-tokens.css": (9_500, 2_700), "hn-boot.js": (1_600, 880), "skins/arena.css": (7_800, 2_300), "skins/dense.css": (4_600, 1_550)}      # raw, gzip -9
 
 
 def nocomment(s: str) -> str:

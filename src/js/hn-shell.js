@@ -5,7 +5,7 @@
 import { h, icon, hasIcon, unsafe } from './hn-dom.js';
 import { L } from './hn-labels.js';
 import { scope } from './hn-runtime.js';
-import { getDesign, getDesigns, setDesign, getThemeChoice, setTheme, HNTheme } from './hn-look.js';
+import { getDesign, getDesigns, getLayout, setDesign, getThemeChoice, setTheme, HNTheme } from './hn-look.js';
 
 const keep = (where, k, v) => { try { const store = window[where]; if (v === undefined) return JSON.parse(store.getItem(k)); store.setItem(k, JSON.stringify(v)); } catch { /* blocked or broken: no memory */ } return null; };
 /** What a part was drawn from, to see whether it changed (also when the product changed its own object). */
@@ -147,7 +147,7 @@ export function createShell(mount, adapter) {
 
   // ── Ember fly-outs: pointer or keyboard, Escape closes, never outside the window
   let open = null, closing = 0;
-  const railMode = () => getDesign() === 'ember' && !phone.matches;
+  const railMode = () => getLayout() === 'ember' && !phone.matches;
   function fly(sec) {
     clearTimeout(closing);
     if (open === sec) return;
@@ -198,11 +198,12 @@ export function createShell(mount, adapter) {
   const paintTheme = () => { const dark = HNTheme.current() === 'dark', tip = L(dark ? 'toLight' : 'toDark'); themeBtn.title = tip; themeBtn.setAttribute('aria-label', tip); themeBtn.replaceChildren(icon(dark ? 'sun' : 'moon')); pop?.paint(); };
   function closeLook(focus) { if (!pop) return; pop.el.remove(); pop.s.destroy(); pop = null; lookBtn.setAttribute('aria-expanded', 'false'); if (focus) lookBtn.focus(); }
   function openLook() {
-    const ps = scope(), press = (n, on) => n.setAttribute('aria-pressed', String(on));
-    const designs = getDesigns().map(d => h('button.hn-look', { type: 'button', 'data-look': d, onclick: () => setDesign(d) }, h(`span.hn-thumb.${d}`, { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', h('b', L(d)), h('small', L(`${d}Note`)))));
+    const ps = scope(), press = (n, on) => n.setAttribute('aria-pressed', String(on)), note = h('p.hn-pop-n', { role: 'status' });
+    const choose = async d => { note.textContent = ''; if (await setDesign(d) === false) note.textContent = L('lookFailed'); };
+    const designs = getDesigns().map(d => h('button.hn-look', { type: 'button', 'data-look': d, onclick: () => choose(d) }, h(`span.hn-thumb.${d}`, { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', h('b', L(d)), h('small', L(`${d}Note`)))));
     const system = !!cfg.lookPicker?.system, themes = ['light', 'dark', ...(system ? ['system'] : [])].map(t => h('button', { type: 'button', 'data-look': t, onclick: () => setTheme(t) }, L(t)));
     const box = h('div.hn-pop', { role: 'dialog', 'aria-label': L('look') }, h('div.hn-pop-h', h('b', L('look')), h('button.hn-btn.ghost.icon.sm', { type: 'button', 'aria-label': L('close'), onclick: () => closeLook(true) }, icon('close', 'sm'))),
-      designs.length > 1 ? designs : null, h('div.hn-pop-r', h('span', L('brightness')), h('div.hn-seg', themes)));
+      designs.length > 1 ? [designs, note] : null, h('div.hn-pop-r', h('span', L('brightness')), h('div.hn-seg', themes)));
     pop = { el: box, s: ps, paint() { designs.forEach(n => press(n, n.dataset.look === getDesign())); themes.forEach(n => press(n, n.dataset.look === (system ? getThemeChoice() : HNTheme.current()))); } };
     const r = lookBtn.getBoundingClientRect(); box.style.right = `${Math.max(8, innerWidth - r.right)}px`; box.style.top = `${r.bottom + 8}px`; box.style.maxHeight = `calc(100dvh - ${Math.round(r.bottom) + 16}px)`;
     ps.on(document, 'pointerdown', e => { if (!box.contains(e.target) && !lookBtn.contains(e.target)) closeLook(false); });

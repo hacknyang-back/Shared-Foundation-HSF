@@ -94,7 +94,7 @@ def generated() -> dict[str, bytes]:
     code, names = bundle()
     api = ", ".join(names)
     auto = ("\n/* <script src=\"hn-foundation.js\" data-hn-auto data-hn-prefix=\"product\"> in <head>: the stored mode is applied before the first paint, no inline script (CSP) */\n"
-            "const me = document.currentScript;\nif (me && me.dataset.hnAuto !== undefined) initLook({ prefix: me.dataset.hnPrefix, themeKey: me.dataset.hnThemeKey, designKey: me.dataset.hnDesignKey, design: me.dataset.hnDesign, designs: me.dataset.hnDesigns?.split(/[\\s,]+/) });\n")
+            "const me = document.currentScript;\nif (me && me.dataset.hnAuto !== undefined) initLook({ prefix: me.dataset.hnPrefix, themeKey: me.dataset.hnThemeKey, designKey: me.dataset.hnDesignKey, design: me.dataset.hnDesign, designs: me.dataset.hnDesigns?.split(/[\\s,]+/), skins: me.dataset.hnSkins });\n")
     out = {
         "hn-foundation.css": css(STYLES), "hn-tokens.css": css(TOKENS),
         "hn-foundation.js": f"{BANNER}(() => {{\n'use strict';\n{code}window.HN = Object.freeze({{ version: '{VERSION}', {api} }});\nwindow.HNTheme = HNTheme;\n{auto}}})();\n",
@@ -104,6 +104,7 @@ def generated() -> dict[str, bytes]:
         "hn-foundation.esm.d.ts": (SRC / "js/hn-foundation.esm.d.ts").read_text(),
         "hn-fonts.css": (SRC / "css/hn-fonts.css").read_text(), "brands/_template.css": (SRC / "css/brands/_template.css").read_text(), "VERSION": VERSION + "\n",
     }
+    out |= {f"skins/{p.name}": css([f"skins/{p.name}"]) for p in sorted((SRC / "css/skins").glob("*.css"))}
     data = {k: v.encode() for k, v in out.items()}
     data["SHA256SUMS"] = "".join(f"{hashlib.sha256(v).hexdigest()}  {k}\n" for k, v in sorted(data.items())).encode()
     return data
