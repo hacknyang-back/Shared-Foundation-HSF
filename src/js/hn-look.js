@@ -49,7 +49,7 @@ function load(id) {
   if (loading.has(id)) return loading.get(id);
   let links = sheets(id);
   if (links.some(l => 'hnGone' in l.dataset)) { links.forEach(l => l.remove()); links = []; }          // hn-boot.js asked and it did not come: once more
-  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; }); }
+  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }          // from a script in <head> the first paint waits for it; later the word has no effect
   const all = Promise.all(links.map(arrives)).then(r => { loading.delete(id); const ok = r.every(Boolean); if (!ok) drop(id); return ok; });
   loading.set(id, all); links.forEach(l => l.isConnected || document.head.append(l));
   return all;
@@ -59,7 +59,7 @@ function apply(theme = getTheme(), arrived = false) {
   let changed = false;
   d.theme = theme;
   if (look.managed && skin && !(sheets(skin).length && sheets(skin).every(filled))) {          // chosen before this page was opened, or in another tab: the file first
-    if (!d.design) d.design = base;
+    if (!d.design) { d.design = base; d.skin = skin; }          // nothing is painted yet: as hn-boot.js does it
     load(skin).then(ok => { if (!ok) broken.add(skin); apply(d.theme, true); });          // what was measured before the file came is measured again
   } else if (look.managed) {
     changed = arrived || d.design !== base || d.skin !== skin; d.design = base;

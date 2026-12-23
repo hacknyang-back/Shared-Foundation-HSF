@@ -35,7 +35,7 @@ function load(id) {
   if (loading.has(id)) return loading.get(id);
   let links = sheets(id);
   if (links.some(l => 'hnGone' in l.dataset)) { links.forEach(l => l.remove()); links = []; }
-  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; }); }
+  if (!links.length) { links = look.skins.trim().split(/\s+/).map(u => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: u.replace('{}', id) })); links.forEach(l => { l.dataset.hnSkin = id; l.setAttribute('blocking', 'render'); }); }
   const all = Promise.all(links.map(arrives)).then(r => { loading.delete(id); const ok = r.every(Boolean); if (!ok) drop(id); return ok; });
   loading.set(id, all); links.forEach(l => l.isConnected || document.head.append(l));
   return all;
@@ -45,7 +45,7 @@ function apply(theme = getTheme(), arrived = false) {
   let changed = false;
   d.theme = theme;
   if (look.managed && skin && !(sheets(skin).length && sheets(skin).every(filled))) {
-    if (!d.design) d.design = base;
+    if (!d.design) { d.design = base; d.skin = skin; }
     load(skin).then(ok => { if (!ok) broken.add(skin); apply(d.theme, true); });
   } else if (look.managed) {
     changed = arrived || d.design !== base || d.skin !== skin; d.design = base;
@@ -344,7 +344,7 @@ function metrics(defs) {
     if (p.sig === sig && typeof note !== 'object') return; p.sig = sig;
     const long = text.length > 5, unit = has ? (p.usage ? '%' : p.d.unit || '') : '';
     p.num.classList.toggle('long', long); p.card.toggleAttribute('data-long', long);
-    p.card.style.setProperty('--hn-num-em', Math.max(...(long ? text.split(' ') : [text]).map(ems)).toFixed(2)); p.card.style.setProperty('--hn-unit-em', ems(String(unit)).toFixed(2));
+    for (const [k, v] of [['num', Math.max(...(long ? text.split(' ') : [text]).map(ems))], ['line', ems(text)], ['unit', ems(String(unit))]]) p.card.style.setProperty(`--hn-${k}-em`, v.toFixed(2));
     if (st) p.card.dataset.state = st; else delete p.card.dataset.state;
     p.num.replaceChildren(text, ...(unit ? [h('small', unit)] : []));
     p.state.replaceChildren(...(st ? [h('span.hn-dot', { class: DOT[st] }), h('b', said)] : []), ...(note ? [h('small', note)] : []));

@@ -12,6 +12,16 @@ def test_good_page(chromium):
     assert r["failed"] == [] and r["requests"]["hidden"] == 0 and {"data", "interactive", "fcp"} <= set(r["start_ms_median_of_5"])
 
 
+def test_good_page_in_all_looks(chromium):
+    r = audit(chromium, (ROOT / "examples/looks.html").as_uri(), "sample-looks", ["#/dashboard"], seconds=1, skins=True)          # the other pages and the leaks: test_skins.py
+    assert r["failed"] == []
+
+
+def test_a_product_that_does_not_offer_the_looks_is_told_so(chromium):
+    said = audit(chromium, (ROOT / "examples/product-b.html").as_uri(), "sample-b", seconds=1, skins=True)["failed"]
+    assert "arena-light: the page shows ['ember', 'light'] (is --prefix right?)" in said
+
+
 def test_bad_page(chromium, url):
     said = "\n".join(audit(chromium, url + "/tests/bad-page.html", "bad", ["#/a", "#/b"], seconds=2)["failed"])
     for word in ("px wide", "control without a name", "a hidden tab made", "listeners behind"):
