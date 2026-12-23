@@ -66,6 +66,16 @@ def test_nothing_overflows(product, page, skin, theme, width):
         assert p.eval_on_selector_all(".hn-main :is(a, button), .hn-topbar :is(a, button)", "a => a.map(e => [e.textContent.trim(), e.getBoundingClientRect().height]).filter(([, h]) => h > 1 && h < 27.5)") == [], at
 
 
+@pytest.mark.parametrize("skin", OF)
+def test_another_tab_and_blocked_storage(product, page, url, skin):
+    p = product("classic"); other = p.context.new_page(); other.goto(f"{url}/examples/looks.html"); other.wait_for_selector(".hn-page h1")
+    p.evaluate("s => HN.setDesign(s)", skin); other.wait_for_function("s => document.documentElement.dataset.skin === s", arg=skin)
+    assert other.evaluate(STATE)["files"] == [skin]
+    p.evaluate("HN.setDesign('ember')"); other.wait_for_function("() => !document.documentElement.dataset.skin"); assert other.evaluate(STATE)["files"] == []; other.close()
+    page.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } })")
+    p.reload(); p.wait_for_selector(".hn-page h1"); assert p.evaluate("s => HN.setDesign(s)", skin) and p.evaluate(STATE)["skin"] == skin          # for this page only
+
+
 def test_no_leak_after_many_changes(product, page):
     p = product("classic"); cdp = p.context.new_cdp_session(p); cdp.send("Performance.enable")
 
@@ -94,6 +104,15 @@ def test_no_flash_of_the_layout_under_it(product, page, url, skin, boot):
     assert page.evaluate("grounds") == [build.tokens("light", skin)["bg-page"]]
     first, there = p.evaluate("[performance.getEntriesByName('first-contentful-paint')[0].startTime, performance.getEntriesByType('resource').find(e => e.name.includes('/skins/')).responseEnd]")
     assert first >= there
+
+
+def test_the_bar_of_a_plate_is_on_the_plate(product):
+    """arena: the 4 px at the left of each number. Without a positioned plate they were drawn at the edge of the page."""
+    p = product("arena"); p.wait_for_function("document.documentElement.dataset.skin === 'arena'"); r = p.locator(".hn-m").nth(1).bounding_box()
+    read = "async b => { const c = document.createElement('canvas').getContext('2d'); c.drawImage(await createImageBitmap(new Blob([new Uint8Array(b)])), 0, 0); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }"
+    colour = lambda x: p.evaluate(read, list(p.screenshot(clip={"x": x, "y": r["y"] + r["height"] - 6, "width": 1, "height": 1})))
+    want = lambda token: [int(build.tokens("light", "arena")[token][i:i + 2], 16) for i in (1, 3, 5)]
+    assert [colour(r["x"] + 1), colour(r["x"] + 6), colour(1), colour(82)] == [want("line-strong"), want("bg-panel"), want("rail"), want("bg-page")]
 
 
 STYLES = """() => [...document.querySelectorAll('html, body, .hn-shell *')].map(e => { const s = getComputedStyle(e), b = getComputedStyle(e, '::before'); return [e.className || e.tagName, [...s].filter(k => !k.startsWith('--')).map(k => k + ':' + s.getPropertyValue(k)).join(';') + '|' + b.content + b.background + b.inset + b.width]; })"""

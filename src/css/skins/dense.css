@@ -26,6 +26,7 @@
   :is(.hn-side, .hn-topbar) .hn-btn.primary { border-color: var(--hn-line-strong); }
   .hn-shell .hn-side { gap: 6px; padding: 6px 8px; } .hn-side-foot { padding-top: 4px; }
   .hn-page-head { gap: 12px; align-items: center; margin: 0; padding: 4px 12px; background: var(--hn-bg-panel); border-bottom: 1px solid var(--hn-line); } .hn-h1 { font-size: 16px; line-height: 24px; } .hn-lead { margin: 0; font-size: 12px; }
+  :is(.hn-bento, .hn-page > .hn-grid) { gap: 1px; } .hn-bento > * { background: var(--hn-bg-panel); }
   .hn-panel { border: 0; box-shadow: none; } .hn-panel-head { min-height: 28px; padding: 0 10px; background: var(--hn-bg-head); } .hn-panel-head :is(h2, h3) { font-size: 13px; font-weight: 700; } .hn-panel-body { padding: 4px 10px 6px; } .hn-table :is(th, td) { padding: 5px 10px; }
   .hn-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 0 12px; } .hn-verdict h2 { margin: 0; font-size: 14px; } .hn-checks { display: flex; flex: 1; flex-wrap: wrap; gap: 0 2px; } .hn-check { min-height: 32px; margin: 0; padding: 0 10px; gap: 6px; border-radius: 0; font-size: 13px; }
   .hn-block { background: var(--hn-bg-panel); }
