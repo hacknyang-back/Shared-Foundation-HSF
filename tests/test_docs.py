@@ -91,7 +91,7 @@ def test_shell_rules_leave_pages_without_the_shell_alone(page, url, look):
     page.goto(url + "/tests/harness.html")
     page.evaluate("([h, d]) => { document.getElementById('app').innerHTML = h; if (d) document.documentElement.dataset.design = d; else delete document.documentElement.dataset.design; }", [html, look])
     ours = page.evaluate(read)
-    page.evaluate("""async () => { const l = document.querySelector('link[rel=stylesheet]'); for (const f of ['hn-tokens', 'hn-components', 'hn-gauge']) { const n = document.createElement('link'); n.rel = 'stylesheet'; n.href = `/src/css/${f}.css`; const ok = new Promise(r => n.onload = r); document.head.append(n); await ok; } l.remove(); }""")
+    page.evaluate("""async look => { const l = document.querySelector('link[rel=stylesheet]'); for (const f of ['hn-tokens', ...(look === 'classic' ? ['hn-tokens-modes'] : []), 'hn-components', 'hn-gauge']) { const n = document.createElement('link'); n.rel = 'stylesheet'; n.href = `/src/css/${f}.css`; const ok = new Promise(r => n.onload = r); document.head.append(n); await ok; } l.remove(); }""", look)          # since 1.2.0 Classic has values of its own; the rules must still be the originals
     page.wait_for_timeout(50)
     plain = page.evaluate(read)
     if look == "ember":                                                           # tokens and components follow Ember; the frame stays the product's own

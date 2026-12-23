@@ -4,7 +4,9 @@
 .hn-btn.primary { background: var(--hn-primary); border-color: var(--hn-primary); color: var(--hn-on-primary); } .hn-btn.primary:hover { background: var(--hn-primary-hover); }
 .hn-input:where(textarea, select[multiple]) { height: auto; padding-block: 7px; line-height: var(--hn-lh); }
 .hn-seg button { white-space: nowrap; }
+/* both layouts use whole pixels; without data-design the HADS steps (12.5 px) stay */
+:where([data-design]) .hn-btn.sm, :where([data-design]) .hn-seg button, :where([data-design]) .hn-metric > .foot, :where([data-design]) .hn-metric .value small, :where([data-design]) .hn-crumbs button { font-size: 13px; }
 /* a panel title may be an h2, so that a page need not skip from h1 to h3 */
 .hn-panel-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--hn-fs-lg); font-weight: 650; letter-spacing: -.01em; } .hn-panel-head h2 .hn-i { color: var(--hn-text-3); }
 /* Korean breaks between words, not inside them; a word longer than the line still breaks. Not for tables: their columns would grow. */
-:where(.hn-block, .hn-result, .hn-verdict, .hn-pop, .hn-m .label, [data-hn-shell] :is(.hn-page-head, .hn-panel-head, .hn-hero, .hn-lead)) { word-break: keep-all; overflow-wrap: break-word; }
+:where(.hn-block, .hn-result, .hn-verdict, .hn-pop, .hn-m, [data-hn-shell] :is(.hn-page-head, .hn-panel-head, .hn-hero, .hn-lead)) { word-break: keep-all; overflow-wrap: break-word; }
