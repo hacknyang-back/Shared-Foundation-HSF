@@ -81,4 +81,4 @@
 @media (prefers-reduced-motion: reduce) { .hn *, .hn *::before, .hn *::after { transition-property: none !important; } }
 
 /* high-contrast mode drops backgrounds: the current page keeps a visible mark */
-@media (forced-colors: active) { .hn-nav [aria-current], .hn-pills [aria-current], .hn-look[aria-pressed="true"], .hn-seg [aria-pressed="true"], .hn-tabs [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } .hn-track i { background: Highlight; } }
+@media (forced-colors: active) { .hn-nav [aria-current], .hn-pills [aria-current], .hn-look[aria-pressed="true"], .hn-seg [aria-pressed="true"], .hn-tabs [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } .hn :focus-visible { outline: 4px double; } .hn-track i { background: Highlight; } }

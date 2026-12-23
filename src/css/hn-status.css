@@ -60,8 +60,8 @@ a.hn-check:hover { background: var(--hn-bg-surface); }
 .hn-check[data-state="ok"] .hn-i { color: var(--hn-ok); } .hn-check[data-state="warn"] :is(.hn-i, b) { color: var(--hn-warn); } .hn-check[data-state="crit"] :is(.hn-i, b) { color: var(--hn-err); } .hn-check[data-state="perm"] .hn-i { color: var(--hn-perm); }
 
 /* ── dark monitor card: a screen within the page, in both brightnesses ─ */
-.hn-slab { --hn-bg-panel: var(--hn-slab); --hn-bg-head: var(--hn-slab); --hn-text: var(--hn-slab-text); --hn-text-2: var(--hn-slab-text-2); --hn-text-3: var(--hn-slab-text-2); --hn-line: var(--hn-slab-line); --hn-card-edge: var(--hn-slab-line);
-  --hn-chart-1: var(--hn-slab-chart-1); --hn-chart-2: var(--hn-slab-chart-2); --hn-chart-grid: var(--hn-slab-line); color: var(--hn-text); }
+.hn-slab { --hn-bg-panel: var(--hn-slab); --hn-bg-head: var(--hn-slab); --hn-bg-muted: var(--hn-slab-2); --hn-bg-surface: var(--hn-slab-line); --hn-bg-hover: var(--hn-slab-2); --hn-text: var(--hn-slab-text); --hn-text-2: var(--hn-slab-text-2); --hn-text-3: var(--hn-slab-text-2); --hn-line: var(--hn-slab-line); --hn-card-edge: var(--hn-slab-line);
+  --hn-chart-1: var(--hn-slab-chart-1); --hn-chart-2: var(--hn-slab-chart-2); --hn-chart-grid: var(--hn-slab-line); color: var(--hn-text); } :where(.hn-slab) .hn-btn.danger { background: var(--hn-err-soft); }
 
 /* ── dashboard grid: 12 columns; s3 … s12 = width of a card ──────────── */
 .hn-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }

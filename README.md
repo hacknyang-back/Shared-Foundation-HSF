@@ -3,7 +3,7 @@
 HackNyang 제품들이 같이 쓰는 화면 틀, 상태 표현, 성능·안정성 기준입니다. LAC v1.2.1 에서 검증된 것을 제품과 무관한 형태로 추출했습니다.
 프레임워크, 빌드 도구, 외부 네트워크가 필요 없습니다. CSS 한 개와 JS 한 개를 넣으면 됩니다. React 제품을 위한 연결 코드와 형 선언도 들어 있습니다.
 
-**지금 버전은 1.1.0 입니다.** FAC Aegis 0.4.3(공통 틀)과 DFC Loupe 0.3.1(토큰)이 1.0.0 을 쓰고 있고, 1.1.0 은 두 제품에서 드러난 문제를 고쳤습니다. 1.0.0 제품은 코드를 고치지 않고 올릴 수 있습니다([변경 이력](CHANGELOG.md), [검증 기록과 한계](docs/VERIFICATION.md)).
+**지금 버전은 1.2.0 입니다.** 클래식의 바탕, 카드, 표, 글자 크기를 다듬고 휴대폰 상단 바와 접근성 문제를 고쳤습니다. FAC Aegis 0.4.3(공통 틀)과 DFC Loupe 0.3.1(토큰)은 1.0.0 을 쓰고 있습니다. 1.0.0 과 1.1.0 제품은 코드를 고치지 않고 올릴 수 있지만, **화면이 달라지므로** [변경 이력](CHANGELOG.md)을 먼저 읽어 주세요([검증 기록](docs/VERIFICATION.md), [확인하지 못한 것과 한계](docs/TO_VERIFY.md)).
 
 ## 먼저 보기
 
@@ -17,10 +17,10 @@ HackNyang 제품들이 같이 쓰는 화면 틀, 상태 표현, 성능·안정�
 ## 제품에 가져오기
 
 ```bash
-gh release download v1.1.0 -R hacknyang-back/Shared-Foundation-HSF
-sha256sum -c hacknyang-shared-foundation-1.1.0.tar.gz.sha256
-tar -xzf hacknyang-shared-foundation-1.1.0.tar.gz
-python3 hacknyang-shared-foundation-1.1.0/tools/vendor.py /제품/static/hn     # Python 3.10+
+gh release download v1.2.0 -R hacknyang-back/Shared-Foundation-HSF
+sha256sum -c hacknyang-shared-foundation-1.2.0.tar.gz.sha256
+tar -xzf hacknyang-shared-foundation-1.2.0.tar.gz
+python3 hacknyang-shared-foundation-1.2.0/tools/vendor.py /제품/static/hn     # Python 3.10+
 ```
 
 `vendor.py` 는 `dist/`, `fonts/`, 라이선스를 복사하고 버전, 원본 커밋, 해시를 `hn-foundation.lock.json` 에 적습니다. 제품의 기존 파일은 덮어쓰지 않습니다.
@@ -75,7 +75,7 @@ const view = HN.outlet(shell.main);
 | [docs/DESIGN.md](docs/DESIGN.md) | 4모드 규격, 반응형, 키보드·접근성 |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 덜 일하기 원칙과 측정 방법 |
 | [docs/STABILITY.md](docs/STABILITY.md) | 정직한 상태 표시와 안전한 변경 |
-| [docs/VERIFICATION.md](docs/VERIFICATION.md) | 무엇을 어떻게 확인했고 무엇이 남았나 |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) · [docs/TO_VERIFY.md](docs/TO_VERIFY.md) | 무엇을 어떻게 확인했나 · 확인하지 못한 것과 알려진 한계 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) · [HSF-RESULT.md](HSF-RESULT.md) | 다음에 할 일 · 1.1.0 작업 결과와 제품군이 다시 쓸 교훈 |
 | [PROVENANCE.md](PROVENANCE.md) · [CHANGELOG.md](CHANGELOG.md) | 원본 출처 · 변경 이력 |
 

@@ -5,12 +5,12 @@ export function h(tag, props, ...children) {
   const [name, ...cls] = tag.split('.'), el = document.createElement(name || 'div');
   if (cls.length) el.className = cls.join(' ');
   for (const [k, v] of Object.entries(props || {})) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    if (v == null || v === false || (/^on/i.test(k) && typeof v !== 'function')) continue;      // text from data must not become a handler
+    if (typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'class') el.className = `${el.className} ${v}`.trim();
-    else el.setAttribute(k, v === true ? '' : v);
+    else if (!/^href$/i.test(k) || !unsafe(v) || /^data:/i.test(v)) el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...children.flat(Infinity).filter(c => c !== undefined && c !== null && c !== false));
+  el.append(...children.flat(Infinity).filter(c => c != null && c !== false));
   return el;
 }
 

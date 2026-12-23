@@ -64,7 +64,7 @@ export const RESULT_STATUS = Object.keys(RESULT);
 /** What a change did. 'success' needs `observed` (what was read back from the system AFTER the change); without it the notice says
  *  "ran, but not confirmed". A failure always states a reason. undo: only when the product really can take the change back. */
 export function result({ status, title, reason, observed, undo }) {
-  const st = status === 'success' && (observed === undefined || observed === null || observed === '') ? 'unverified' : RESULT[status] ? status : 'failed';
+  const st = status === 'success' && (observed ?? '') === '' ? 'unverified' : RESULT[status] ? status : 'failed';
   const [tone, ic, key] = RESULT[st], bad = st === 'failed';
   return h('div.hn-result', { 'data-status': st, 'data-tone': tone || null, role: bad ? 'alert' : 'status' }, icon(ic),
     h('div', h('b', title ? `${title} — ${L(key)}` : L(key)), reason || bad ? h('p', reason || L('noReason')) : null, st === 'success' ? h('p', String(observed)) : null),
@@ -90,7 +90,7 @@ export function metrics(defs) {
   }));
   const api = { el, set(id, { value, judge = value, state, note = '', foot = '' } = {}) {
     const p = parts.get(id); if (!p) return;
-    const has = p.usage ? Number.isFinite(value) : value !== undefined && value !== null && value !== '';
+    const has = p.usage ? Number.isFinite(value) : (value ?? '') !== '';
     const st = !has ? 'unknown' : state || (p.usage ? usageState(judge, p.th) : null);
     // 74.9 is not written as 75 while it is judged to be below 75
     const whole = v => (usageState(Math.round(v), p.th) === usageState(v, p.th) ? Math.round(v) : Math.floor(v));
@@ -139,7 +139,7 @@ export function verdict() {
       const r = rows[i], state = c.state ?? '';
       if (list.children[i] !== r.li) list.insertBefore(r.li, list.children[i] || null);
       if (r.state !== state) { r.state = state; if (state) r.box.dataset.state = state; else delete r.box.dataset.state; r.box.firstChild.replaceWith(icon(state === 'ok' ? 'check' : state === 'perm' ? 'lock' : state === 'warn' || state === 'crit' ? 'alert' : 'info', 'sm')); }
-      put(r.label, String(c.label)); put(r.value, [c.value, state === 'ok' || state === 'perm' ? null : stateWord(state)].filter(v => v !== undefined && v !== null && v !== '').join(' · '));
+      put(r.label, String(c.label)); put(r.value, [c.value, state === 'ok' || state === 'perm' ? null : stateWord(state)].filter(v => (v ?? '') !== '').join(' · '));
     });
   } };
 }

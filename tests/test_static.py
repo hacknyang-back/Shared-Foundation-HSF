@@ -23,6 +23,23 @@ def nocomment(s: str) -> str:
     return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
 
 
+def bare(selector: str) -> str:
+    """A selector without its :where(…) parts: what is left has the weight."""
+    while (i := selector.find(":where(")) >= 0:
+        depth, j = 1, i + 7
+        while depth:
+            depth += {"(": 1, ")": -1}.get(selector[j], 0)
+            j += 1
+        selector = selector[:i] + selector[j:]
+    return " ".join(selector.split())
+
+
+def each(selector: str) -> list[str]:
+    """.a:is(.b, .c) → .a.b and .a.c"""
+    m = re.search(r":is\(([^()]*)\)", selector)
+    return [selector.replace(m[0], x.strip(), 1) for x in m[1].split(",")] if m else [selector]
+
+
 def run(*a, cwd=ROOT):
     return subprocess.run([sys.executable, *map(str, a)], capture_output=True, text=True, cwd=cwd)
 
@@ -123,6 +140,11 @@ class Css(unittest.TestCase):
         for one in found:
             self.assertRegex(one, r'^:where\(\[data-design="classic"\](?: \[data-hn-shell\])?\) ')
             self.assertNotIn('data-design', one.split(")", 1)[1], one)
+        plain = lambda f: [one.strip() for sel in re.findall(r"([^{}]+)\{[^{}]*\}", re.sub(r"@media[^{]*\{", "", nocomment((ROOT / "src/css" / f).read_text()))) for one in re.split(r",(?![^(]*\))", bare(sel))]
+        there = {one for f in ("hn-components.css", "hn-additions.css", "hn-status.css", "hn-shell.css") for one in plain(f)}
+        there |= {"a.hn-metric:focus-visible"}                      # must beat `.hn :focus-visible`; it only moves the ring inside
+        heavier = [one for sel in plain("hn-classic.css") for one in each(sel) if len(re.findall(r"[.\[]|(?<!:):(?!:)", one)) > 1 and one not in there and not any(one in each(o) for o in there)]
+        self.assertEqual(heavier, [], "heavier than the rule it refines: put the condition into :where()")
         frame = r"\.hn-(?:frame|topbar|statusbar|main|target|side|brand|wordmark|server-card|menu-btn|crumb|nav|nav-label|nsec|rail|avatar|pills)(?![a-z-])"
         self.assertEqual([one for one in found if re.search(frame, one) and "data-hn-shell" not in one], [])
 

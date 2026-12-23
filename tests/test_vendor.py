@@ -136,6 +136,9 @@ class Vendor(Case):
         (self.to / "dist/hn-foundation.css.hn-new").symlink_to(victim)
         self.assertEqual(self.vendor().returncode, 0)
         self.assertEqual((victim.read_text(), css.is_symlink(), self.vendor("--check").returncode), ("own", False, 0))
+        (self.to / (LOCK + ".hn-new")).symlink_to(victim)
+        self.assertEqual(self.vendor().returncode, 0)
+        self.assertEqual((victim.read_text(), (self.to / LOCK).is_symlink(), self.vendor("--check").returncode), ("own", False, 0))
 
     def test_a_broken_lock_is_said_plainly(self):
         self.vendor("--no-fonts")
@@ -203,6 +206,13 @@ class Vendor(Case):
         (self.to / "LICENSE").write_text("the product's own")
         r = self.vendor("--no-fonts")
         self.assertEqual((r.returncode, "not from this package" in r.stdout, list(self.files())), (1, True, ["LICENSE"]))
+        (self.to / "LICENSE").unlink()
+        self.vendor("--no-fonts")
+        (self.to / "own.js").write_text("own")
+        lock = self.lock()                                         # a lock that claims a file of the product
+        lock["files"]["own.js"] = sha(self.to / "own.js")
+        (self.to / LOCK).write_text(json.dumps(lock))
+        self.assertEqual((self.vendor().returncode, (self.to / "own.js").read_text(), "own.js" in self.lock()["files"]), (0, "own", False))
 
 
 if __name__ == "__main__":

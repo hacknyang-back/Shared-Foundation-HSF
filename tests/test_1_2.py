@@ -1,5 +1,5 @@
-"""What looking at 1.2.0-rc.1 in a browser found (docs/VERIFICATION.md). 16 of the 21 cases fail with the
-files of 1.2.0-rc.1; the other five guard what was right: pages without data-design, a top bar with room, Ember's fly-outs."""
+"""What looking at 1.2.0-rc.1 in a browser found, and what an independent review of rc.2 found (docs/VERIFICATION.md). Some cases guard what was
+right: pages without data-design, a top bar with room, Ember's fly-outs."""
 import pytest
 from conftest import ROOT, stored
 from test_browser import harness
@@ -77,3 +77,52 @@ def test_metrics_of_one_card_are_divided_in_high_contrast(chromium):
     for forced, width in (("active", "1px"), ("none", "0px")):
         ctx = chromium.new_context(forced_colors=forced); p = ctx.new_page(); stored(p, "sample-a", "classic", "light"); p.goto(EX + "/product-a.html"); p.wait_for_selector(".hn-metrics [data-state=warn]")
         assert p.eval_on_selector_all(".hn-metric", "a => a.map(e => getComputedStyle(e).borderLeftWidth)") == [width] * 3; ctx.close()
+
+
+# ── found by the review of rc.2 ──────────────────────────────────────────────
+SLAB = """([design, theme]) => { HN.setDesign(design); HN.setTheme(theme); const h = HN.h;
+  const body = h('div.hn-panel-body', h('button.hn-btn', 'a'), h('button.hn-btn.primary', 'a'), h('button.hn-btn.ghost', 'a'), h('button.hn-btn.danger', 'a'), h('span.hn-badge', 'a'), h('span.hn-badge.err', 'a'), h('span.hn-chip', 'a'),
+    h('input.hn-input', { value: 'a' }), h('div.hn-seg', h('button', { 'aria-pressed': 'true' }, 'a'), h('button', 'a')), HN.block('empty', { title: 'a' }));
+  document.body.replaceChildren(h('section.hn-panel.hn-slab', body));
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), over = (s, b) => { for (const f of [b, s]) { c.fillStyle = f; c.fillRect(0, 0, 1, 1); } return `rgb(${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; };
+  const lum = s => s.match(/\\d+/g).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const ground = e => { let b = '#fff'; const up = []; for (; e; e = e.parentElement) up.unshift(e); for (const x of up) b = over(getComputedStyle(x).backgroundColor, b); return b; };
+  return [...body.querySelectorAll('button, .hn-badge, .hn-chip, input, .hn-block > .hn-i')].map(e => { const b = ground(e), [x, y] = [lum(b), lum(over(getComputedStyle(e).color, b))].sort((p, q) => q - p); return [e.getAttribute('class') || 'segment', (x + .05) / (y + .05)]; }).filter(r => r[1] < 4.5); }"""
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("design", ["ember", "classic"])
+def test_controls_on_the_dark_card_can_be_read(page, url, design, theme):
+    page.goto(url + "/tests/harness.html")
+    assert page.evaluate(SLAB, [design, theme]) == []
+
+
+def test_css_of_the_product_wins_over_classic(page, url):
+    """The selectors a product would write, no heavier than what won in 1.1.0."""
+    page.goto(url + "/tests/harness.html")
+    r = page.evaluate("""() => { HN.setDesign('classic'); const h = HN.h, box = h('div.x-page');
+      const own = new CSSStyleSheet(); document.adoptedStyleSheets = [own];
+      own.replaceSync('.hn-panel-body { padding: 0 } .x-page .hn-table td { border-bottom: 2px solid } .hn-metric { padding: 4px; min-height: 50px; border: 2px solid } .hn-input { border-color: rgb(1, 2, 3) }');
+      box.append(h('section.hn-panel', h('div.hn-panel-body', 'map')), h('table.hn-table', h('tbody', h('tr', h('td', 'a')))), h('div.hn-panel.hn-metric.hn-m', 'a')); document.body.append(box);
+      const s = q => getComputedStyle(box.querySelector(q)), m = s('.hn-metric'); return [s('.hn-panel-body').paddingTop, s('td').borderBottomWidth, m.paddingTop, m.minHeight, m.borderTopWidth]; }""")
+    assert r == ["0px", "2px", "4px", "50px", "2px"]
+
+
+def test_a_card_body_keeps_its_distance_from_what_is_above(page, url):
+    page.goto(url + "/tests/harness.html")
+    assert page.evaluate("""() => { HN.setDesign('classic'); const h = HN.h; return ['div.hn-panel-head', 'div.hn-tabs', null].map(above => { const b = h('div.hn-panel-body', 'a'); document.body.append(h('section.hn-panel', above && h(above, 'a'), b)); return getComputedStyle(b).paddingTop; }); }""") == ["4px", "20px", "20px"]
+
+
+def test_the_focus_differs_from_the_mark_of_the_current_page_in_high_contrast(chromium):
+    ctx = chromium.new_context(forced_colors="active", viewport={"width": 1200, "height": 800}); p = ctx.new_page(); stored(p, "sample-a", "classic", "light"); p.goto(EX + "/product-a.html"); p.wait_for_selector(".hn-nsec-l [aria-current]")
+    look = "() => { const s = getComputedStyle(document.querySelector('.hn-nsec-l [aria-current]')); return [s.outlineStyle, s.outlineWidth]; }"
+    before = p.evaluate(look); p.keyboard.press("Tab"); p.focus(".hn-nsec-l [aria-current]")
+    assert (before, p.evaluate(look)) == (["solid", "2px"], ["double", "4px"]); ctx.close()
+
+
+def test_text_from_data_never_becomes_code(page, url):
+    page.goto(url + "/tests/harness.html")
+    r = page.evaluate("""() => { const h = HN.h, run = 'window.hit = 1', a = h('a', { href: ' java\\nscript:window.hit=1' }, 'a'), csv = h('a', { href: 'data:text/csv,a', download: 'a.csv' }, 'a'); let ok = 0;
+      const all = [h('button', { onclick: run }), h('button', { onClick: run }), h('button', { ONCLICK: run }), h('button', { onclick: () => ok++ }), a]; document.body.append(...all, HN.block('error', { action: { label: 'a', run } })); all.forEach(e => e.click()); document.querySelector('.hn-block .hn-btn').click();
+      return [window.hit ?? null, ok, a.hasAttribute('href'), csv.getAttribute('href')]; }""")
+    assert r == [None, 1, False, "data:text/csv,a"]

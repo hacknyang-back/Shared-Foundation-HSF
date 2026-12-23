@@ -119,7 +119,7 @@ def main() -> int:
         return 1
     inside(to, list(new))
     copy = [f for f, digest in new.items() if not (to / f).exists() or sha(to / f) != digest]
-    drop = [f for f in old if f not in new and f not in gone]
+    drop = [f for f in old if f not in new and f not in gone and f.startswith(("dist/", "fonts/"))]          # a lock that names a file of the product does not make it ours
     came = f"v{lock['version']} → " if lock else ""
     what = f"{came}v{version}: {len(new)} files in {to} ({len(copy)} written, {len(drop)} removed; fonts: {fonts}{', only: ' + ', '.join(only) if only else ''})"
     if o.dry_run:
@@ -140,6 +140,7 @@ def main() -> int:
     for f in drop:
         (to / f).unlink()
     t = to / (LOCK + ".hn-new")
+    t.unlink(missing_ok=True)
     t.write_text(json.dumps({"package": "hacknyang-shared-foundation", "version": version, "commit": commit(), "fonts": fonts, "only": only, "files": new}, indent=1) + "\n")
     os.replace(t, to / LOCK)
     print(what)

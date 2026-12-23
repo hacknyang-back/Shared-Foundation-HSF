@@ -118,9 +118,9 @@ python3 tools/audit_page.py http://127.0.0.1:포트/ --prefix 제품약칭 --rou
 
 | | 원본 | gzip -9 |
 |---|---|---|
-| `hn-foundation.css` | ≤ 61 KB | ≤ 11.5 KB |
+| `hn-foundation.css` | ≤ 68.5 KB | ≤ 12.1 KB |
 | `hn-foundation.js` | ≤ 49.5 KB | ≤ 17 KB |
 | `hn-boot.js` | ≤ 1 KB | ≤ 0.6 KB |
-| `hn-tokens.css` (토큰만) | ≤ 8.5 KB | ≤ 2.7 KB |
+| `hn-tokens.css` (토큰만) | ≤ 9.5 KB | ≤ 2.7 KB |
 
-1.0.0 의 한도는 CSS 60 KB, JS 44 KB 였다. 1.1.0 에서 늘린 이유는 [CHANGELOG](../CHANGELOG.md) 의 "더한 것" 이다. 주석을 뺀 읽을 수 있는 코드로 배포한다: 압축기로 더 줄이면 JS 가 gzip 17.0 → 14.2 KB 가 되지만, 받은 파일을 읽고 비교할 수 없게 되고 빌드에 Node 가 필요해진다.
+1.0.0 의 한도는 CSS 60 KB, JS 44 KB 였다. 1.1.0 에서 늘린 이유는 [CHANGELOG](../CHANGELOG.md) 의 "더한 것" 이다. 1.2.0 은 클래식을 다듬는 규칙 때문에 CSS 만 늘렸다. 주석을 뺀 읽을 수 있는 코드로 배포한다: 압축기로 더 줄이면 JS 가 gzip 17.0 → 14.2 KB 가 되지만, 받은 파일을 읽고 비교할 수 없게 되고 빌드에 Node 가 필요해진다.
