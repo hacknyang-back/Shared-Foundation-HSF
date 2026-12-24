@@ -3,7 +3,7 @@ import sys
 import time
 
 import pytest
-from conftest import ROOT, stored
+from conftest import ROOT, stored, watch
 
 sys.path.insert(0, str(ROOT / "tools"))
 import build  # noqa: E402
@@ -287,6 +287,16 @@ def test_a_number_stays_in_its_cell(page, url, look, window):
     assert page.evaluate(CELLS, [NUMBERS, look, OF.get(look, look), [292, 362] if window < 700 else [220, 280, 340, 460, 620, 900, 1300]]) == []
 
 
+
+@pytest.mark.parametrize("look", ["ember", "arena"])
+def test_a_number_stays_in_its_cell_at_the_widths_between(page, url, look):
+    """The seven widths above missed 4 px in arena with any browser. These are the widths where a sweep of 158 found the most, before 1.3.0 left room for rounded letters."""
+    page.set_viewport_size({"width": 1440, "height": 900}); page.goto(url + "/tests/harness.html"); page.add_style_tag(url=url + "/dist/hn-fonts.css")
+    if look in OF:
+        page.add_style_tag(url=f"{url}/dist/skins/{look}.css")
+    assert page.evaluate(CELLS, [[*NUMBERS, ["1,111", "connections"], ["Mbps", ""]], look, "ember", [249, 704, 792, 886, 893, 1033, 1243]]) == []
+
+
 OWN = [('[data-design="ember"] .hn-m .hn-m-num { font-size: 48px; }', "fontSize", "48px"), ('[data-design="ember"] .hn-metrics .hn-m-num { font-size: 3rem; }', "fontSize", "48px"), ('[data-design="ember"] .hn-m .hn-m-num { white-space: nowrap; }', "whiteSpace", "nowrap"),
        (".hn-m .hn-m-num { white-space: nowrap; }", "whiteSpace", "nowrap"), (".hn-m .hn-m-num small { display: none; }", "small.display", "none"), (".hn-m-num small { margin-right: 6px; }", "small.marginRight", "6px"), ('[data-design="ember"] .hn-m .hn-m-num small { font-size: 18px; }', "small.fontSize", "18px")]
 
@@ -321,12 +331,14 @@ def test_a_long_unit_does_not_take_the_place_of_the_number(page, url, look):
     assert small == []
 
 
-def test_what_a_number_needs_is_known_from_the_font(page, url):
-    """js/hn-status.js calculates the width of a text instead of measuring the page. The table must be the font's: too narrow breaks a word in two, too wide moves numbers that had room."""
+def test_what_a_number_needs_is_known_from_the_font(pw, url):
+    """js/hn-status.js calculates the width of a text instead of measuring the page. The table must be the font's: too narrow breaks a word in two, too wide moves numbers that had room.
+    A browser without hinting: with it every letter is rounded to whole pixels, and this would compare the table with the machine and not with the font."""
+    chromium = pw.chromium.launch(args=["--font-render-hinting=none"]); page = chromium.new_page(); page.problems = []; watch(page)
     page.goto(url + "/tests/harness.html"); page.add_style_tag(url=url + "/dist/hn-fonts.css")
     off = page.evaluate("""async () => { await document.fonts.load('400 100px "Pretendard Variable"', '가a'); const c = document.createElement('canvas').getContext('2d'), m = HN.metrics([{ id: 'a', label: 'a', kind: 'value' }]), out = []; c.font = '400 100px "Pretendard Variable"';
       for (const x of [...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).filter(x => !/\\d/.test(x)), '가', '힣', '·']) { m.set('a', { value: x }); const d = parseFloat(m.el.firstChild.style.getPropertyValue('--hn-num-em')) + .055 - c.measureText(x).width / 100; if (Math.abs(d) > .011) out.push([x, d]); } return out; }""")
-    assert off == []
+    chromium.close(); assert off == [] and page.problems == []
 
 
 def test_words_that_have_room_stay_beside_each_other(page, url):
